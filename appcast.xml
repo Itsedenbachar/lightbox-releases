@@ -3,6 +3,15 @@
   <channel>
     <title>Lightbox</title>
     <item>
+      <title>Moodlib 0.9.3</title>
+      <pubDate>Sat, 28 Nov 2026 16:46:39 +0100</pubDate>
+      <sparkle:version>242</sparkle:version>
+      <sparkle:shortVersionString>0.9.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<p>The zoomed-out library no longer flashes empty boxes when new pictures arrive, and every row of the library now ends on one straight edge.</p>]]></description>
+      <enclosure url="https://github.com/Itsedenbachar/lightbox-releases/releases/download/v0.9.3/Moodlib-0.9.3.dmg" type="application/octet-stream" sparkle:edSignature="gY5JC2QQWSKrj+ft8ZZXv17Rc05CuakzgKrhI93Gy1r0BMXo0H9qqEm0ueDjlPy9/Y2yWLsUkWAJ9hTnLRAZCw==" length="5603993" />
+    </item>
+    <item>
       <title>Moodlib 0.9.2</title>
       <pubDate>Tue, 24 Nov 2026 13:40:11 +0100</pubDate>
       <sparkle:version>236</sparkle:version>
