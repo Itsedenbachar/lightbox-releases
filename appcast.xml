@@ -3,6 +3,15 @@
   <channel>
     <title>Lightbox</title>
     <item>
+      <title>Moodlib 0.9.5</title>
+      <pubDate>Thu, 03 Dec 2026 18:05:35 +0100</pubDate>
+      <sparkle:version>325</sparkle:version>
+      <sparkle:shortVersionString>0.9.5</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<p>A new clear glass look. Library, Boards and Graph are tabs at the top left, bringing things in sits top right, and the view buttons sit bottom right.</p>]]></description>
+      <enclosure url="https://github.com/Itsedenbachar/lightbox-releases/releases/download/v0.9.5/Moodlib-0.9.5.dmg" type="application/octet-stream" sparkle:edSignature="68dA/+CXqIQKt2Sv8lxjKBK2eHX6WCWtNBuOcPcHNqyJEE+zBlxL9smWfLN8si0G23B4LllHFBi0etf00hT4Bg==" length="6292294" />
+    </item>
+    <item>
       <title>Moodlib 0.9.4</title>
       <pubDate>Tue, 01 Dec 2026 11:36:34 +0100</pubDate>
       <sparkle:version>257</sparkle:version>
