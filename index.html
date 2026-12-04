@@ -47,7 +47,7 @@
   }
   .field { position: absolute; inset: 0; overflow: hidden; cursor: grab; }
   .field.held { cursor: grabbing; }
-  .world { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity .22s ease; }
+  .world { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity .22s ease; transform-origin: 0 0; will-change: transform; }
   .world.on { opacity: 1; }
   .f {
     position: absolute; left: 0; top: 0; display: block;
@@ -57,7 +57,7 @@
   }
   .f.dim { opacity: .05; }
   .f.lit { z-index: 2; }
-  .f.off { display: none; }
+  .f.off, .f.far { display: none; }
   .card {
     position: absolute; left: 0; top: 0; z-index: 1;
     background: #111113; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07), 0 30px 80px -20px #000;
@@ -85,6 +85,8 @@
     box-shadow: inset 0 0 0 1px var(--rim), inset 0 1px 0 rgba(255,255,255,0.2), 0 10px 30px -12px rgba(0,0,0,0.7);
   }
   .chrome { position: absolute; z-index: 5; }
+  .plain .glass, .plain .brand, .plain .get { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(30,30,33,0.94) !important; }
+  .meter { position: absolute; z-index: 9; left: 50%; top: 45%; transform: translateX(-50%); padding: 6px 12px; border-radius: 10px; background: rgba(0,0,0,0.8); font: 600 14px ui-monospace, Menlo, monospace; pointer-events: none; white-space: nowrap; }
 
   /* top left: the places */
   .tabs { left: var(--side); top: var(--top); height: 36px; padding: 3px; border-radius: 18px; display: flex; gap: 1px; }
@@ -609,13 +611,16 @@
   Object.values(decor).flat().forEach(d => { d.el.style.display = "none"; world.appendChild(d.el); });
 
   // ---------- camera and drawing ----------
-  let W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 3);
+  let W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);   // sharp means two file pixels per point
   let place = "library";
   const cams = {}, limits = {};
   let cam;                                    // { z, cx, cy }: the world point in the middle of the screen and the zoom
   const cur = home.map(r => ({ ...r }));      // where each picture is drawn right now
   const shown = new Uint8Array(N).fill(1);
-  let dirty = true, lastZ = 0;
+  // Pictures are laid out at one zoom (`laid`); between layouts the whole sheet just moves and scales, which is all a
+  // phone can do smoothly. Only pictures near the screen are laid out at all (`near`).
+  let dirty = true, laid = { z: 0, cx: 0, cy: 0 };
+  const near = new Uint8Array(N).fill(1);
 
   function fit(b, padX, padY) { return Math.min((W - padX) / (b.x1 - b.x0), (H - padY) / (b.y1 - b.y0)); }
   function measure() {
@@ -638,14 +643,15 @@
     cam.z = clamp(cam.z, l.min, l.max);
     cam.cx = clamp(cam.cx, b.x0, b.x1); cam.cy = clamp(cam.cy, b.y0, b.y1);
   }
-  function draw() {
-    const z = cam.z;
-    world.style.transform = `translate(${W / 2 - cam.cx * z}px,${H / 2 - cam.cy * z}px)`;
-    if (!dirty && z === lastZ) return;
-    dirty = false; lastZ = z;
+  function layout() {
+    const z = cam.z; laid = { z, cx: cam.cx, cy: cam.cy };
+    const rx = 1.5 * W / z + 100, ry = 1.5 * H / z + 100;   // one screen of margin on every side
     for (let i = 0; i < N; i++) {
       if (!shown[i]) continue;
-      const r = cur[i], s = nodes[i].style;
+      const r = cur[i], close = Math.abs(r.x - cam.cx) - r.w / 2 < rx && Math.abs(r.y - cam.cy) - r.h / 2 < ry;
+      if (close !== !!near[i]) { near[i] = close ? 1 : 0; nodes[i].classList.toggle("far", !close); }
+      if (!close) continue;
+      const s = nodes[i].style;
       s.width = r.w * z + "px"; s.height = r.h * z + "px";
       s.transform = `translate(${(r.x - r.w / 2) * z}px,${(r.y - r.h / 2) * z}px)` + (r.r ? ` rotate(${r.r}deg)` : "");
     }
@@ -661,12 +667,22 @@
       s.transform = `translate(${d.x * z}px,${d.y * z}px)` + (d.centre ? " translate(-50%,-50%)" : "");
     }
   }
+  function draw() {
+    const z = cam.z, k = z / (laid.z || z);
+    // a fresh layout when pictures moved, or the sheet was stretched or slid further than its margin covers
+    if (dirty || !laid.z || k > 2 || k < 0.7 || Math.abs(cam.cx - laid.cx) * z > W * 0.5 || Math.abs(cam.cy - laid.cy) * z > H * 0.5) { dirty = false; layout(); }
+    const s = z / laid.z;
+    world.style.transform = `translate3d(${W / 2 - cam.cx * z}px,${H / 2 - cam.cy * z}px,0)` + (s === 1 ? "" : ` scale(${s})`);
+  }
 
-  // Sharpness: a picture swaps to its large file as soon as it is drawn wider than the small one can fill.
+  // At rest: lay the sheet out at its true size (sharp again), then swap in large files where a picture is drawn
+  // wider than the small one can fill.
   let sharpTimer = 0;
   function sharpen() {
     clearTimeout(sharpTimer);
     sharpTimer = setTimeout(() => {
+      if (fingers.size) return sharpen();
+      if (cam.z !== laid.z) { dirty = true; draw(); }
       const z = cam.z, x0 = cam.cx - W / 2 / z - 150 / z, x1 = cam.cx + W / 2 / z + 150 / z, y0 = cam.cy - H / 2 / z - 150 / z, y1 = cam.cy + H / 2 / z + 150 / z;
       for (let i = 0; i < N; i++) {
         if (!shown[i]) continue;
@@ -674,8 +690,9 @@
         if (r.x + r.w / 2 < x0 || r.x - r.w / 2 > x1 || r.y + r.h / 2 < y0 || r.y - r.h / 2 > y1) continue;
         load(i, r.w * z * dpr > 400 ? 2 : 1);
       }
-    }, 90);
+    }, 120);
   }
+  const fingers = new Map();
 
   // One clock moves the camera and the pictures; a hand on the field takes the camera back at once.
   let camMove = null, picMove = null, frame = 0;
@@ -964,41 +981,48 @@
     if (i != null) focus(i);
     else if (focused != null && focusBack) { glideCam(focusBack, 500); focused = null; }
   }
-  const fingers = new Map(); let drag = null, pinch = null;
+  // The field is pinned to the world point under the finger (or between two fingers), so it never slips or jumps.
+  let hand = null, press = null;
+  function grab() {
+    const p = [...fingers.values()];
+    if (!p.length) { hand = null; return; }
+    const two = p.length > 1, x = two ? (p[0].x + p[1].x) / 2 : p[0].x, y = two ? (p[0].y + p[1].y) / 2 : p[0].y;
+    hand = { two, wx: cam.cx + (x - W / 2) / cam.z, wy: cam.cy + (y - H / 2) / cam.z, d: two ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1 : 0, z: cam.z };
+  }
   field.addEventListener("pointerdown", e => {
     if (e.button) return;
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
     const shut = !!openPop; closePop();
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { field.setPointerCapture(e.pointerId); } catch {}
-    if (fingers.size === 1) { drag = { x: e.clientX, y: e.clientY, cx: cam.cx, cy: cam.cy, far: shut, target: e.target }; field.classList.add("held"); }
-    else if (fingers.size === 2) { const [a, b] = [...fingers.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: cam.z }; drag = null; }
+    if (fingers.size === 1) { press = { x: e.clientX, y: e.clientY, far: shut, target: e.target }; field.classList.add("held"); }
+    else if (press) press.far = true;
+    camMove = null; grab();
   });
   field.addEventListener("pointermove", e => {
-    if (!fingers.has(e.pointerId)) return;
-    const was = fingers.get(e.pointerId); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pinch && fingers.size === 2) {
-      const [a, b] = [...fingers.values()];
-      cam.cx -= (e.clientX - was.x) / 2 / cam.z; cam.cy -= (e.clientY - was.y) / 2 / cam.z;
-      zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d);
-      moved();
-    } else if (drag) {
-      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (!drag.far && Math.hypot(dx, dy) < 5) return;
-      drag.far = true; drag.panned = true;
-      cam.cx = drag.cx - dx / cam.z; cam.cy = drag.cy - dy / cam.z;
-      moved();
+    const f = fingers.get(e.pointerId);
+    if (!f || !hand) return;
+    f.x = e.clientX; f.y = e.clientY;
+    const p = [...fingers.values()];
+    let x = p[0].x, y = p[0].y;
+    if (hand.two && p.length > 1) {
+      const l = limits[place];
+      x = (p[0].x + p[1].x) / 2; y = (p[0].y + p[1].y) / 2;
+      cam.z = clamp(hand.z * Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) / hand.d, l.min, l.max);
+    } else if (press && !press.far) {
+      if (Math.hypot(x - press.x, y - press.y) < 6) return;
+      press.far = true; grab(); return;      // start from where the finger is now: no catch-up jump
     }
+    cam.cx = hand.wx - (x - W / 2) / cam.z; cam.cy = hand.wy - (y - H / 2) / cam.z;
+    moved();
   });
   const lift = e => {
     if (!fingers.has(e.pointerId)) return;
     fingers.delete(e.pointerId);
-    if (fingers.size < 2) pinch = null;
-    if (!fingers.size) {
-      field.classList.remove("held");
-      if (drag && !drag.far && e.type === "pointerup") tap(drag.target);
-      drag = null;
-    }
+    if (fingers.size) { grab(); return; }    // one finger left after a pinch keeps moving the field
+    hand = null; field.classList.remove("held");
+    if (press && !press.far && e.type === "pointerup") tap(press.target);
+    press = null; sharpen();
   };
   field.addEventListener("pointerup", lift); field.addEventListener("pointercancel", lift);
   app.addEventListener("wheel", e => {
@@ -1043,6 +1067,19 @@
   $("#webClose").addEventListener("click", () => toggleWeb(false));
   $("#webBack").addEventListener("click", () => showSite(null));
   web.querySelectorAll("[data-site]").forEach(b => b.addEventListener("click", () => showSite(b.dataset.site)));
+
+  // Test switches for a real phone: add #fps to the address for a frame-rate readout, #plain to turn the glass blur off.
+  if (location.hash.includes("plain")) app.classList.add("plain");
+  if (location.hash.includes("fps")) {
+    const meter = el("div", "meter", "…"); app.appendChild(meter);
+    let n = 0, worst = 0, last = performance.now(), since = last;
+    const beat = now => {
+      n++; worst = Math.max(worst, now - last); last = now;
+      if (now - since >= 500) { meter.textContent = `${Math.round(n * 1000 / (now - since))} fps · worst ${Math.round(worst)} ms · ${near.reduce((a, b) => a + b, 0)} drawn`; n = 0; worst = 0; since = now; }
+      requestAnimationFrame(beat);
+    };
+    requestAnimationFrame(beat);
+  }
 
   // ---------- go ----------
   measure();
