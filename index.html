@@ -103,17 +103,20 @@
   }
   .field.dragging { cursor: grabbing; }
   .shot {
-    /* each picture is cut to the band between the app's own bars: --t from the top, --h tall, of 1452 x 822 */
-    --r: calc(1452 / var(--h));
+    /* each picture is cut to the part between the app's own bars: --x, --t from the left and top,
+       --w wide, --h tall, of 1452 x 822 */
+    --x: 0; --w: 1452; --fx: 5%; --fy: 5%;
+    --r: calc(var(--w) / var(--h));
+    --min: min(62cqh, 480px);
     grid-area: 1 / 1;
-    /* as big as fits, never past the size where the stills stay sharp; on narrow screens it keeps a
-       readable height and runs off both sides instead */
-    height: min(100cqh, calc(1280px / var(--r)), max(calc((100cqw - 28px) / var(--r)), min(62cqh, 380px)));
-    aspect-ratio: 1452 / var(--h);
+    /* as big as fits, up to a set enlargement of the picture; on narrow screens the library keeps a
+       readable height (--min) and runs off both sides, the board and graph always fit whole */
+    height: min(100cqh, calc(var(--h) * 0.88px), max(calc((100cqw - 28px) / var(--r)), var(--min)));
+    aspect-ratio: var(--w) / var(--h);
     overflow: hidden;
     opacity: 0; transform: translate(var(--px, 0px), var(--py, 0px)) scale(.985);
     transition: opacity .18s ease-in, transform .18s ease-in;
-    -webkit-mask: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(transparent, #000 5%, #000 95%, transparent);
+    -webkit-mask: linear-gradient(90deg, transparent, #000 var(--fx), #000 calc(100% - var(--fx)), transparent), linear-gradient(transparent, #000 var(--fy), #000 calc(100% - var(--fy)), transparent);
     -webkit-mask-composite: source-in; mask-composite: intersect;
     pointer-events: none;
   }
@@ -123,8 +126,8 @@
   }
   .field.panning .shot.on { transition: opacity .45s var(--ease) .16s, transform .12s linear; }
   .shot img {
-    display: block; width: 100%; height: auto;
-    margin-top: calc(var(--t) / 1452 * -100%);
+    display: block; width: calc(1452 / var(--w) * 100%); max-width: none; height: auto;
+    margin: calc(var(--t) / var(--w) * -100%) 0 0 calc(var(--x) / var(--w) * -100%);
     -webkit-user-drag: none;
   }
 
@@ -197,8 +200,8 @@
 
   <div class="field in" id="field">
     <div class="shot" style="--t:56; --h:694"><img src="assets/library.jpg" alt="The library: film stills on a dark field." width="1452" height="822" fetchpriority="high" draggable="false"></div>
-    <div class="shot" style="--t:56; --h:700"><img src="assets/board.jpg" alt="A board with stills and notes laid out." width="1452" height="822" draggable="false"></div>
-    <div class="shot" style="--t:50; --h:718"><img src="assets/graph.jpg" alt="The graph: each board an island of its frames." width="1452" height="822" draggable="false"></div>
+    <div class="shot" style="--t:56; --h:700; --x:215; --w:1020; --min:0px"><img src="assets/board.jpg" alt="A board with stills and notes laid out." width="1452" height="822" draggable="false"></div>
+    <div class="shot" style="--t:50; --h:718; --x:250; --w:950; --min:0px; --fy:0.8%"><img src="assets/graph.jpg" alt="The graph: each board an island of its frames." width="1452" height="822" draggable="false"></div>
   </div>
 
   <div class="glass bar in">
@@ -267,11 +270,18 @@
     field.classList.add("dragging");
     field.setPointerCapture(e.pointerId);
   });
+  field.addEventListener("pointermove", e => {
+    if (startX === null) return;
+    // the field follows the finger a little
+    field.classList.add("panning");
+    field.style.setProperty("--px", ((e.clientX - startX) * 0.35).toFixed(1) + "px");
+  });
   function endDrag(e) {
     if (startX === null) return;
     const dx = e.clientX - startX;
     startX = null;
-    field.classList.remove("dragging");
+    field.classList.remove("dragging", "panning");
+    field.style.setProperty("--px", "0px");
     if (e.type !== "pointerup") return;
     if (dx < -50) go(index + 1);
     else if (dx > 50) go(index - 1);
@@ -282,6 +292,7 @@
   // The field drifts a little against the mouse, like panning it.
   if (matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) {
     field.addEventListener("pointermove", e => {
+      if (startX !== null) return;
       const r = field.getBoundingClientRect();
       field.classList.add("panning");
       field.style.setProperty("--px", (((e.clientX - r.left) / r.width - 0.5) * -14).toFixed(1) + "px");
