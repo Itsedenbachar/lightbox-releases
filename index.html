@@ -7,22 +7,23 @@
 <meta name="description" content="Moodlib. A place for your references. Mac, iPad and iPhone.">
 <meta property="og:title" content="Moodlib">
 <meta property="og:description" content="A place for your references.">
-<meta property="og:image" content="https://itsedenbachar.github.io/lightbox-releases/assets/library.jpg">
+<meta property="og:image" content="https://itsedenbachar.github.io/lightbox-releases/assets/window-library-1714.jpg">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <style>
   :root {
-    --field: #0b0b0d;
+    --page: #050506;
     --ink: #f2f2f0;
-    --ink-2: #a3a3a0;
+    --ink-2: #b0b0ad;
     --ink-3: #6b6b68;
-    --rim: rgba(255,255,255,0.14);
+    --rim: rgba(255,255,255,0.16);
     --ease: cubic-bezier(.2,.7,.2,1);
+    --pad: 12px;
   }
   * { box-sizing: border-box; }
   html, body {
     height: 100%; margin: 0;
     overflow: hidden; overscroll-behavior: none;
-    background: var(--field); color-scheme: dark;
+    background: var(--page); color-scheme: dark;
   }
   body {
     color: var(--ink);
@@ -35,43 +36,54 @@
   button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
   :focus-visible { outline: 1.5px solid rgba(255,255,255,0.7); outline-offset: 2px; }
 
-  /* The page is the app window: nothing scrolls, the bars sit in its corners. */
+  /* The page is the app window: nothing scrolls. */
   .app {
     position: fixed; inset: 0; height: 100dvh;
-    display: grid;
-    grid-template: "tabs get" auto "field field" minmax(0, 1fr) "bar bar" auto / 1fr auto;
-    padding:
-      max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
-      max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
-    background: var(--field);
-    transition: background .5s;
+    container-type: size;
+    display: grid; place-items: center;
+    background: var(--page);
   }
-  .app[data-place="2"] { --field: #000; }
+
+  /* The real Moodlib window, whole, as large as fits. */
+  .frame {
+    --r: calc(3428 / 2065);
+    position: relative;
+    width: min(100cqw - 2 * var(--pad), (100cqh - 2 * var(--pad)) * var(--r));
+    aspect-ratio: 3428 / 2065;
+    container-type: inline-size;
+  }
+  .pics {
+    position: absolute; inset: 0; overflow: hidden;
+    /* the window's own rounded corners */
+    border-radius: 1.6% / 2.66%;
+    background: #0b0b0d;
+    box-shadow: 0 40px 120px -40px #000;
+  }
+  .pics::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09); pointer-events: none; }
+  .shot {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+    opacity: 0; transition: opacity .35s ease;
+    user-select: none; -webkit-user-select: none; -webkit-user-drag: none;
+  }
+  .shot.on { opacity: 1; }
 
   /* The app's clear glass: white wash, bright rim. */
   .glass {
-    display: flex; align-items: center;
-    height: 42px; padding: 0 5px; border-radius: 21px;
-    background: linear-gradient(rgba(255,255,255,0.10), rgba(255,255,255,0.05)), rgba(22,22,25,0.55);
-    -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5);
-    box-shadow: inset 0 0 0 1px var(--rim), inset 0 1px 0 rgba(255,255,255,0.16), 0 10px 30px -12px rgba(0,0,0,0.7);
-    white-space: nowrap;
+    background: linear-gradient(rgba(255,255,255,0.14), rgba(255,255,255,0.07)), rgba(30,30,33,0.5);
+    -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+    box-shadow: inset 0 0 0 1px var(--rim), inset 0 1px 0 rgba(255,255,255,0.18), 0 10px 30px -12px rgba(0,0,0,0.7);
   }
-  .sep { width: 1px; height: 18px; background: rgba(255,255,255,0.12); flex: none; }
 
-  .tabs { grid-area: tabs; justify-self: start; z-index: 2; }
+  /* The site's own bar sits in the window's free top centre, level with the app's bars. */
+  .dock {
+    position: absolute; left: 50%; top: 2.55cqw; transform: translate(-50%, -50%);
+    display: flex; align-items: center; gap: 4px;
+    height: 42px; padding: 0 5px; border-radius: 21px;
+    white-space: nowrap; z-index: 2;
+  }
   .brand { display: flex; align-items: center; gap: 9px; padding: 0 12px 0 6px; font-weight: 600; font-size: 14.5px; letter-spacing: -0.01em; }
   .brand img { width: 26px; height: 26px; border-radius: 7px; display: block; }
-  .places { display: flex; gap: 2px; padding-left: 5px; }
-  .place {
-    height: 32px; padding: 0 13px; border-radius: 16px;
-    color: var(--ink-2); font-weight: 500;
-    transition: color .2s, background .2s;
-  }
-  .place:hover { color: var(--ink); }
-  .place[aria-selected="true"] { color: var(--ink); background: rgba(255,255,255,0.13); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); }
-
-  .get { grid-area: get; justify-self: end; gap: 2px; z-index: 2; }
+  .get { display: flex; align-items: center; gap: 2px; }
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     height: 32px; padding: 0 14px 0 11px; border-radius: 16px;
@@ -82,145 +94,115 @@
   .btn.primary { background: var(--ink); color: #0b0b0d; }
   .btn.primary:hover { background: #fff; }
   .btn.ghost { color: var(--ink); }
-  .btn.ghost:hover { background: rgba(255,255,255,0.10); }
+  .btn.ghost:hover { background: rgba(255,255,255,0.12); }
   .btn.soon { color: var(--ink-3); pointer-events: none; }
   .btn small { font-size: inherit; color: var(--ink-2); font-weight: 400; }
   .btn:active { transform: scale(.97); }
 
-  .bar { grid-area: bar; justify-self: center; gap: 14px; padding: 0 18px; z-index: 2; }
-  .bar .line { color: var(--ink); }
-  .bar .ver { color: var(--ink-2); font-variant-numeric: tabular-nums; }
-
-  /* The field: the app's own screens, laid straight onto the page. */
-  .field {
-    grid-area: field; position: relative; min-height: 0;
-    container-type: size;
-    display: grid; place-items: center;
-    overflow: hidden;
-    margin: 0 calc(-1 * max(14px, env(safe-area-inset-left)));
-    user-select: none; -webkit-user-select: none;
+  .note {
+    position: absolute; left: 50%; top: calc(2.55cqw + 30px); transform: translateX(-50%);
+    display: flex; align-items: center; gap: 10px;
+    height: 28px; padding: 0 14px; border-radius: 14px;
+    font-size: 12.5px; white-space: nowrap; z-index: 2;
   }
+  .note .ver { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .note .sep { width: 1px; height: 12px; background: rgba(255,255,255,0.16); }
+
   /* arrows on the two sides step through the screens */
   .arrow {
-    position: absolute; top: 50%; z-index: 2;
-    width: 42px; height: 42px; margin-top: -21px; padding: 0; justify-content: center;
-    color: var(--ink-2); transition: color .2s, transform .25s var(--ease);
+    position: absolute; top: 50%; z-index: 3;
+    width: 42px; height: 42px; margin-top: -21px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink); transition: transform .25s var(--ease), background .2s;
   }
-  .arrow:hover { color: var(--ink); }
+  .arrow:hover { transform: scale(1.06); }
   .arrow:active { transform: scale(.94); }
   .arrow svg { width: 17px; height: 17px; }
-  .arrow.prev { left: max(14px, env(safe-area-inset-left)); }
-  .arrow.next { right: max(14px, env(safe-area-inset-right)); }
-  .shot {
-    /* each picture is cut to the part between the app's own bars: --x, --t from the left and top,
-       --w wide, --h tall, of 1452 x 822 */
-    --x: 0; --w: 1452; --fx: 5%; --fy: 5%;
-    --r: calc(var(--w) / var(--h));
-    --min: min(62cqh, 480px);
-    grid-area: 1 / 1;
-    /* as big as fits, up to a set enlargement of the picture; on narrow screens the library keeps a
-       readable height (--min) and runs off both sides, the board and graph always fit whole */
-    height: min(100cqh, calc(var(--h) * 0.88px), max(calc((100cqw - 28px) / var(--r)), var(--min)));
-    aspect-ratio: var(--w) / var(--h);
-    overflow: hidden;
-    opacity: 0; transform: scale(.985);
-    transition: opacity .18s ease-in, transform .18s ease-in;
-    -webkit-mask: linear-gradient(90deg, transparent, #000 var(--fx), #000 calc(100% - var(--fx)), transparent), linear-gradient(transparent, #000 var(--fy), #000 calc(100% - var(--fy)), transparent);
-    -webkit-mask-composite: source-in; mask-composite: intersect;
-    pointer-events: none;
-  }
-  .shot.on {
-    opacity: 1; transform: none;
-    transition: opacity .45s var(--ease) .16s, transform .6s var(--ease) .16s;
-  }
-  .shot img {
-    display: block; width: calc(1452 / var(--w) * 100%); max-width: none; height: auto;
-    margin: calc(var(--t) / var(--w) * -100%) 0 0 calc(var(--x) / var(--w) * -100%);
-    -webkit-user-drag: none;
-  }
+  .arrow.prev { left: max(22px, env(safe-area-inset-left)); }
+  .arrow.next { right: max(22px, env(safe-area-inset-right)); }
 
-  .in { opacity: 0; animation: in .8s var(--ease) forwards; }
-  .tabs.in, .get.in { animation-delay: .25s; }
-  .bar.in { animation-delay: .4s; }
-  @keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .in { animation: in .8s var(--ease) both; }
+  .dock.in, .note.in { animation-name: drop; animation-delay: .3s; }
+  .note.in { animation-delay: .4s; }
+  @keyframes in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes drop { from { opacity: 0; margin-top: -6px; } to { opacity: 1; margin-top: 0; } }
 
-  /* Narrow windows and phones: tabs on top, the two buttons along the bottom, like the phone app. */
-  @media (max-width: 900px) {
-    .app { grid-template: "tabs" auto "field" minmax(0, 1fr) "bar" auto "get" auto / minmax(0, 1fr); }
-    .tabs { justify-self: center; }
-    .bar {
-      height: auto; padding: 0 0 12px; gap: 2px 12px; flex-wrap: wrap; justify-content: center;
-      background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border-radius: 0;
-      text-align: center; white-space: normal;
+  /* a small window: the bar keeps to what fits between the app's own corners */
+  @container (max-width: 980px) { .btn small { display: none; } }
+  @container (max-width: 760px) { .note { display: none; } .brand span { display: none; } .brand { padding-right: 4px; } }
+
+  /* Upright screens (phones, a tablet held tall): name on top, the window in the middle, the two buttons along the bottom. */
+  @media (max-aspect-ratio: 4/5) {
+    :root { --pad: 8px; }
+    .frame { position: static; container-type: normal; }
+    .pics { position: relative; inset: auto; width: 100%; aspect-ratio: 3428 / 2065; }
+    .dock { display: contents; }
+    .brand {
+      position: absolute; left: 0; right: 0; top: max(26px, env(safe-area-inset-top) + 10px);
+      justify-content: center; font-size: 19px; gap: 11px; padding: 0;
     }
-    .bar .sep { display: none; }
-    .get { justify-self: center; height: 50px; border-radius: 25px; max-width: 100%; }
-    .get .btn { height: 40px; border-radius: 20px; padding: 0 16px 0 13px; font-size: 14.5px; min-width: 0; }
-  }
-  @media (max-width: 420px) {
-    .arrow { width: 36px; height: 36px; margin-top: -18px; }
-    .arrow.prev { left: 8px; } .arrow.next { right: 8px; }
-    .get { justify-self: stretch; }
-    .get .btn { flex: 1 1 0; padding: 0 8px; gap: 6px; font-size: 14px; }
+    .brand img { width: 34px; height: 34px; border-radius: 9px; }
+    .brand span { display: inline; }
+    .note {
+      display: flex; top: max(72px, env(safe-area-inset-top) + 56px); height: auto; padding: 0;
+      flex-direction: column; gap: 3px; font-size: 14px;
+      background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
+    }
+    .note .sep { display: none; }
+    .note .ver { font-size: 12.5px; }
+    .get {
+      position: absolute; left: 50%; transform: translateX(-50%); width: min(100% - 28px, 440px); bottom: max(16px, env(safe-area-inset-bottom));
+      height: 50px; padding: 0 5px; border-radius: 25px; z-index: 2;
+      background: linear-gradient(rgba(255,255,255,0.14), rgba(255,255,255,0.07)), rgba(30,30,33,0.5);
+      box-shadow: inset 0 0 0 1px var(--rim), inset 0 1px 0 rgba(255,255,255,0.18);
+    }
+    .get .btn { flex: 1 1 0; height: 40px; border-radius: 20px; padding: 0 8px; gap: 6px; font-size: 14.5px; min-width: 0; }
     .btn small { display: none; }
-    .brand { padding-right: 8px; }
-    .place { padding: 0 11px; }
+    .arrow { width: 36px; height: 36px; margin-top: -18px; }
+    .arrow.prev { left: 14px; } .arrow.next { right: 14px; }
   }
-  @media (max-width: 350px) {
-    .brand span { display: none; }
-    .get .btn svg { display: none; }
-  }
-  @media (max-height: 460px) {
-    .bar { padding-bottom: 8px; }
-    .get { height: 44px; border-radius: 22px; }
-    .get .btn { height: 34px; }
-  }
+  @media (max-width: 350px) { .get .btn svg { display: none; } }
   @media (prefers-reduced-motion: reduce) {
-    .in { animation: none; opacity: 1; }
-    .shot, .shot.on { transition: opacity .2s; transform: none; }
+    .in { animation: none; }
+    .shot { transition: none; }
   }
 </style>
 </head>
 <body>
-<main class="app" id="app" data-place="0">
+<main class="app" id="app">
 
-  <nav class="glass tabs in" aria-label="Moodlib">
-    <div class="brand">
-      <img src="assets/icon.png" alt="" width="26" height="26">
-      <span>Moodlib</span>
+  <div class="frame in">
+    <div class="pics" id="pics">
+      <img class="shot on" src="assets/window-library-1714.jpg" srcset="assets/window-library-1714.jpg 1714w, assets/window-library.jpg 3428w" sizes="min(100vw, 166vh)" alt="The Moodlib library: film stills on a dark field, with glass bars in the corners." width="3428" height="2065" fetchpriority="high" draggable="false">
+      <img class="shot" src="assets/window-wheel-1714.jpg" srcset="assets/window-wheel-1714.jpg 1714w, assets/window-wheel.jpg 3428w" sizes="min(100vw, 166vh)" alt="The colour wheel open over the library, for finding frames by colour." width="3428" height="2065" draggable="false">
     </div>
-    <span class="sep"></span>
-    <div class="places" id="places" role="tablist" aria-label="Screens">
-      <button class="place" role="tab">Library</button>
-      <button class="place" role="tab">Board</button>
-      <button class="place" role="tab">Graph</button>
+
+    <div class="dock glass in">
+      <div class="brand">
+        <img src="assets/icon.png" alt="" width="26" height="26">
+        <span>Moodlib</span>
+      </div>
+      <div class="get">
+        <a class="btn primary" id="mac" href="https://github.com/Itsedenbachar/lightbox-releases/releases/latest">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          Download for Mac
+        </a>
+        <a class="btn ghost soon" id="ipad" href="#" aria-disabled="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="13" height="18" rx="2"/><path d="M7.5 18h2"/><rect x="16.5" y="9" width="6" height="12" rx="1.5"/></svg>
+          <span>iPad &amp; iPhone <small id="tf">TestFlight soon</small></span>
+        </a>
+      </div>
     </div>
-  </nav>
 
-  <div class="glass get in">
-    <a class="btn primary" id="mac" href="https://github.com/Itsedenbachar/lightbox-releases/releases/latest">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-      Download for Mac
-    </a>
-    <a class="btn ghost soon" id="ipad" href="#" aria-disabled="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="13" height="18" rx="2"/><path d="M7.5 18h2"/><rect x="16.5" y="9" width="6" height="12" rx="1.5"/></svg>
-      <span>iPad &amp; iPhone <small id="tf">TestFlight soon</small></span>
-    </a>
+    <div class="note glass in">
+      <span class="line">A place for your references.</span>
+      <span class="sep"></span>
+      <span class="ver" id="ver">macOS 15 or later</span>
+    </div>
   </div>
 
-  <div class="field in" id="field">
-    <button class="glass arrow prev" id="prev" aria-label="Previous screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-    <button class="glass arrow next" id="next" aria-label="Next screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-    <div class="shot" style="--t:56; --h:694"><img src="assets/library.jpg" alt="The library: film stills on a dark field." width="1452" height="822" fetchpriority="high" draggable="false"></div>
-    <div class="shot" style="--t:56; --h:700; --x:215; --w:1020; --min:0px"><img src="assets/board.jpg" alt="A board with stills and notes laid out." width="1452" height="822" draggable="false"></div>
-    <div class="shot" style="--t:50; --h:718; --x:250; --w:950; --min:0px; --fy:0.8%"><img src="assets/graph.jpg" alt="The graph: each board an island of its frames." width="1452" height="822" draggable="false"></div>
-  </div>
-
-  <div class="glass bar in">
-    <span class="line">A place for your references.</span>
-    <span class="sep"></span>
-    <span class="ver" id="ver">macOS 15 or later</span>
-  </div>
+  <button class="glass arrow prev in" id="prev" aria-label="Previous screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+  <button class="glass arrow next in" id="next" aria-label="Next screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
 
 </main>
 
@@ -250,32 +232,20 @@
     })
     .catch(() => {});
 
-  // The tabs switch between the app's three places.
-  const app = document.getElementById("app");
-  const field = document.getElementById("field");
-  const tabs = [...document.getElementById("places").children];
-  const shots = [...field.querySelectorAll(".shot")];
+  // The arrows (and arrow keys) step through the screens.
+  const shots = [...document.querySelectorAll(".shot")];
   const count = shots.length;
   let index = 0;
-
   function go(i) {
     index = (i + count) % count;
-    app.dataset.place = index;
     shots.forEach((s, k) => s.classList.toggle("on", k === index));
-    tabs.forEach((t, k) => {
-      t.setAttribute("aria-selected", k === index ? "true" : "false");
-      t.tabIndex = k === index ? 0 : -1;
-    });
   }
-  tabs.forEach((t, k) => t.addEventListener("click", () => go(k)));
+  document.getElementById("prev").addEventListener("click", () => go(index - 1));
+  document.getElementById("next").addEventListener("click", () => go(index + 1));
   document.addEventListener("keydown", e => {
     if (e.key === "ArrowLeft") go(index - 1);
     if (e.key === "ArrowRight") go(index + 1);
   });
-  go(0);
-
-  document.getElementById("prev").addEventListener("click", () => go(index - 1));
-  document.getElementById("next").addEventListener("click", () => go(index + 1));
 </script>
 </body>
 </html>
