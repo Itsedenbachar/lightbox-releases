@@ -99,7 +99,7 @@
   .tab.on { background: rgba(255,255,255,0.93); color: #111; }
 
   /* top right: bring in */
-  .tools { right: var(--side); top: var(--top); height: 36px; padding: 3px; border-radius: 18px; display: flex; }
+  .tools { right: var(--side); top: var(--top); height: 36px; padding: 3px; border-radius: 18px; display: flex; z-index: 7; }
   .tool { width: 34px; height: 30px; border-radius: 15px; display: grid; place-items: center; }
   .tool svg { width: 17px; height: 17px; }
   .tool:hover { background: rgba(255,255,255,0.12); }
@@ -145,6 +145,9 @@
     transition: opacity .25s ease, visibility .25s;
   }
   .bar::-webkit-scrollbar { display: none; }
+  .bar, .hint { transition: left .45s var(--ease), opacity .25s ease, visibility .25s; }
+  .app.browsing .bar, .app.browsing .hint { left: 25%; }
+  .app.browsing .bar { max-width: calc(50% - 2 * var(--side)); }
   .app:not([data-place="library"]) .bar, .app:not([data-place="library"]) .hint { opacity: 0; visibility: hidden; }
   .search {
     flex: none; display: flex; align-items: center; gap: 7px;
@@ -229,22 +232,54 @@
   .wheel .dot { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,0.5), 0 2px 6px rgba(0,0,0,0.5); display: none; pointer-events: none; }
   .pop.color p { margin: 14px 0 0; color: var(--ink-2); font-size: 13px; line-height: 1.35; min-height: 2.7em; white-space: normal; }
 
-  /* the in-app browser, shown as a picture */
-  .sheet {
-    position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 64px 16px 16px;
-    background: rgba(5,5,6,0.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-    opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility .25s;
+  /* the in-app browser: the panel is live, the two sites are pictures of it */
+  .web {
+    position: absolute; z-index: 6; top: 0; right: 0; bottom: 0; width: min(707px, 50%);
+    display: flex; flex-direction: column;
+    background: #131315; box-shadow: -1px 0 0 rgba(255,255,255,0.08), -40px 0 90px -40px #000;
+    transform: translateX(103%); visibility: hidden;
+    transition: transform .45s var(--ease), visibility .45s;
   }
-  .sheet.on { opacity: 1; visibility: visible; }
-  .sheet figure { margin: 0; max-width: min(100%, 1500px); max-height: 100%; display: flex; flex-direction: column; gap: 10px; align-items: center; }
-  .sheet img { display: block; max-width: 100%; max-height: calc(100dvh - 130px); width: auto; height: auto; border-radius: 12px; box-shadow: 0 0 0 1px rgba(255,255,255,0.1), 0 40px 100px -30px #000; }
-  .sheet figcaption { color: var(--ink-2); font-size: 12.5px; text-align: center; }
+  .web.on { transform: none; visibility: visible; }
+  .web header { flex: none; display: flex; align-items: center; gap: 6px; padding: 58px 12px 10px; }
+  .web .ic { flex: none; width: 28px; height: 28px; border-radius: 14px; display: grid; place-items: center; color: var(--ink-2); }
+  .web .ic svg { width: 13px; height: 13px; }
+  .web .ic:hover { background: rgba(255,255,255,0.1); color: #fff; }
+  .web .ic:disabled { opacity: .35; pointer-events: none; }
+  .web .addr {
+    flex: 1; min-width: 0; height: 28px; line-height: 28px; padding: 0 12px; border-radius: 14px;
+    background: rgba(255,255,255,0.08); color: var(--ink-2); font-size: 12.5px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .web .site { flex: none; height: 28px; padding: 0 11px; border-radius: 14px; background: rgba(255,255,255,0.08); font-weight: 600; font-size: 12px; }
+  .web .site:hover { background: rgba(255,255,255,0.16); }
+  .web .site.on { background: rgba(255,255,255,0.92); color: #111; }
+  .web .body { flex: 1; position: relative; overflow: hidden; background: #0a0a0a; }
+  .web .start { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; background: #131315; }
+  .web .start b { font-size: 13px; }
+  .web .start p { margin: 0; color: var(--ink-3); font-size: 12px; text-align: center; max-width: 290px; line-height: 1.4; white-space: normal; }
+  .web .tiles { display: flex; gap: 10px; }
+  .web .tile {
+    width: 100px; height: 78px; border-radius: 10px; display: grid; place-content: center; justify-items: center; gap: 9px;
+    background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.13); font-weight: 600; font-size: 12px;
+    transition: background .2s;
+  }
+  .web .tile:hover { background: rgba(255,255,255,0.11); }
+  .web .tile svg { width: 20px; height: 20px; }
+  .web .page { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s; }
+  .web .page.on { opacity: 1; visibility: visible; }
+  .web .page img { display: block; width: 100%; height: auto; }
+  .web .cap {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 90px 24px 18px;
+    background: linear-gradient(rgba(10,10,10,0), #0a0a0a 62%);
+    color: var(--ink-2); font-size: 12.5px; line-height: 1.4; text-align: center; white-space: normal;
+  }
 
   .in { animation: drop .7s var(--ease) both; animation-delay: .25s; }
   @keyframes drop { from { opacity: 0; margin-top: -6px; } to { opacity: 1; margin-top: 0; } }
 
   /* narrower windows: the site's bar keeps to what fits between the app's corners */
-  @media (max-width: 1340px) {
+  @media (max-width: 1640px) {
     .note {
       left: 50%; bottom: auto; top: calc(var(--top) + 46px); transform: translateX(-50%);
       height: 24px; padding: 0 11px; border-radius: 12px; font-size: 12px; text-shadow: none;
@@ -280,12 +315,20 @@
     .btn small { display: none; }
     .bar { bottom: calc(var(--bottom) + 58px); }
     .hint { bottom: calc(var(--bottom) + 106px); }
+    .app.browsing .bar, .app.browsing .hint { left: 50%; }
+    .app.browsing .bar { max-width: calc(100% - 2 * var(--side)); }
+    .web { width: 100%; top: calc(var(--top) + 112px); border-radius: 18px 18px 0 0; transform: translateY(103%); padding-bottom: calc(var(--bottom) + 58px); }
+    .web header { padding-top: 12px; }
   }
   @media (max-width: 350px) { .get .btn svg { display: none; } }
-  @media (max-height: 479px) { .note { display: none; } }
+  /* a phone on its side: the site's bar moves right, clear of the places */
+  @media (max-height: 479px) {
+    .note { display: none; }
+    .dock { left: auto; right: calc(var(--side) + 50px); transform: none; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .in { animation: none; }
-    .world, .f, .card, .pop, .sheet { transition: none; }
+    .world, .f, .card, .pop, .web, .web .page { transition: none; }
   }
 </style>
 </head>
@@ -300,7 +343,7 @@
     <button class="tab" data-place="graph">Graph</button>
   </nav>
 
-  <div class="chrome tools glass in" id="tools" hidden>
+  <div class="chrome tools glass in" id="tools">
     <button class="tool" id="globe" aria-label="Open the browser">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.4 3.9 5.4 3.9 9s-1.3 6.6-3.9 9c-2.6-2.4-3.9-5.4-3.9-9S9.400 5.400 12 3Z"/></svg>
     </button>
@@ -344,12 +387,28 @@
 
   <div class="pop" id="pop"></div>
 
-  <div class="sheet" id="sheet" aria-hidden="true">
-    <figure>
-      <img id="sheetPic" alt="Moodlib's own browser open on a film stills site." decoding="async">
-      <figcaption>In the Mac app this is a real browser. What you download on a site lands in your library.</figcaption>
-    </figure>
-  </div>
+  <aside class="web" id="web" aria-label="Moodlib's browser" aria-hidden="true">
+    <header>
+      <button class="ic" id="webBack" aria-label="Back" disabled><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.500 2 3.500 6l4 4"/></svg></button>
+      <div class="addr" id="webAddr">Search or enter address</div>
+      <button class="site" data-site="frameset">FrameSet</button>
+      <button class="site" data-site="shotdeck">ShotDeck</button>
+      <button class="ic" id="webClose" aria-label="Close the browser"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m2.500 2.500 7 7M9.500 2.500l-7 7"/></svg></button>
+    </header>
+    <div class="body">
+      <div class="page" data-page="frameset"><img alt="FrameSet open inside Moodlib's browser." width="1414" height="1766" decoding="async"></div>
+      <div class="page" data-page="shotdeck"><img alt="ShotDeck open inside Moodlib's browser." width="1414" height="1766" decoding="async"></div>
+      <div class="cap" id="webCap" hidden>A picture of the site inside Moodlib. In the Mac app it is the real site, and what you download there lands in your library.</div>
+      <div class="start" id="webStart">
+        <b>Open a site</b>
+        <div class="tiles">
+          <button class="tile" data-site="frameset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9.500h4M3 14.500h4M17 9.500h4M17 14.500h4"/></svg>FrameSet</button>
+          <button class="tile" data-site="shotdeck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9.500h4M3 14.500h4M17 9.500h4M17 14.500h4"/></svg>ShotDeck</button>
+        </div>
+        <p>Moodlib has its own browser. What you download on a site lands in your library.</p>
+      </div>
+    </div>
+  </aside>
 
 </main>
 
@@ -607,7 +666,7 @@
         if (!shown[i]) continue;
         const r = cur[i];
         if (r.x + r.w / 2 < x0 || r.x - r.w / 2 > x1 || r.y + r.h / 2 < y0 || r.y - r.h / 2 > y1) continue;
-        load(i, r.w * z * dpr > 410 ? 2 : 1);
+        load(i, r.w * z * dpr > 400 ? 2 : 1);
       }
     }, 90);
   }
@@ -824,7 +883,7 @@
       if (final || now - last > 140) { last = now; applyFilter(); }
       say();
     };
-    wheel.addEventListener("pointerdown", e => { wheel.setPointerCapture(e.pointerId); pick(e, true); });
+    wheel.addEventListener("pointerdown", e => { try { wheel.setPointerCapture(e.pointerId); } catch {} pick(e, true); });
     wheel.addEventListener("pointermove", e => { if (e.buttons || e.pointerType === "touch") pick(e, false); });
     wheel.addEventListener("pointerup", e => pick(e, true));
     say();
@@ -952,18 +1011,31 @@
   } else document.addEventListener("gesturestart", e => e.preventDefault());
   document.addEventListener("keydown", e => {
     if (e.key !== "Escape") return;
-    if ($("#sheet").classList.contains("on")) $("#sheet").classList.remove("on");
+    if (web.classList.contains("on")) toggleWeb(false);
     else if (openPop) closePop();
     else if (isActive()) clearFilter();
     else if (focused != null && focusBack) { glideCam(focusBack, 500); focused = null; }
   });
   addEventListener("resize", () => { measure(); hold(); dirty = true; draw(); sharpen(); closePop(); });
 
-  // the browser button shows the in-app browser as a picture, once that picture is there
-  const browserPic = "assets/browser.jpg";
-  fetch(browserPic, { method: "HEAD" }).then(r => { if (r.ok) $("#tools").hidden = false; }).catch(() => {});
-  $("#globe").addEventListener("click", () => { $("#sheetPic").src = browserPic; $("#sheet").classList.add("on"); closePop(); });
-  $("#sheet").addEventListener("click", () => $("#sheet").classList.remove("on"));
+  // the browser: a live panel; the two sites are pictures taken inside the app
+  const web = $("#web"), sites = { frameset: { addr: "frameset.app", pic: "assets/browser-frameset.jpg" }, shotdeck: { addr: "shotdeck.com/home", pic: "assets/browser-shotdeck.jpg" } };
+  function showSite(key) {
+    const site = sites[key];
+    web.querySelectorAll(".page").forEach(p => {
+      const on = p.dataset.page === key;
+      if (on && !p.firstElementChild.src) p.firstElementChild.src = site.pic;
+      p.classList.toggle("on", on);
+    });
+    web.querySelectorAll(".site").forEach(b => b.classList.toggle("on", b.dataset.site === key));
+    $("#webStart").hidden = !!site; $("#webCap").hidden = !site; $("#webBack").disabled = !site;
+    $("#webAddr").textContent = site ? site.addr : "Search or enter address";
+  }
+  function toggleWeb(on) { web.classList.toggle("on", on); app.classList.toggle("browsing", on); web.setAttribute("aria-hidden", !on); closePop(); if (!on) setTimeout(() => web.classList.contains("on") || showSite(null), 450); }
+  $("#globe").addEventListener("click", () => toggleWeb(!web.classList.contains("on")));
+  $("#webClose").addEventListener("click", () => toggleWeb(false));
+  $("#webBack").addEventListener("click", () => showSite(null));
+  web.querySelectorAll("[data-site]").forEach(b => b.addEventListener("click", () => showSite(b.dataset.site)));
 
   // ---------- go ----------
   measure();
