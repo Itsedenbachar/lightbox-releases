@@ -11,15 +11,16 @@
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <style>
   :root {
-    --page: #050506;
+    --page: #0a0a0c;
     --ink: #f2f2f0;
     --ink-2: #b0b0ad;
-    --ink-3: #6b6b68;
+    --ink-3: #77777a;
     --rim: rgba(255,255,255,0.16);
     --ease: cubic-bezier(.2,.7,.2,1);
-    --pad: 12px; --foot: 24px;
+    --top: 12px; --side: 12px; --bottom: 14px;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body {
     height: 100%; margin: 0;
     overflow: hidden; overscroll-behavior: none;
@@ -33,63 +34,88 @@
     -webkit-tap-highlight-color: transparent;
   }
   a { color: inherit; text-decoration: none; }
-  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button, input { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; }
+  button { cursor: pointer; }
   :focus-visible { outline: 1.5px solid rgba(255,255,255,0.7); outline-offset: 2px; }
 
-  /* The page is the app window: nothing scrolls. */
+  /* The page is the app: nothing scrolls, the field moves instead. */
   .app {
-    position: fixed; inset: 0; height: 100dvh;
-    container-type: size;
-    display: grid; place-items: center;
+    position: fixed; inset: 0; height: 100dvh; overflow: hidden;
     background: var(--page);
+    touch-action: none;
+    user-select: none; -webkit-user-select: none;
   }
-
-  /* The real Moodlib window, whole, as large as fits. */
-  .frame {
-    --r: calc(3428 / 2065);
-    position: relative;
-    /* room is kept under the window for the one line of text */
-    width: min(100cqw - 2 * var(--pad), (100cqh - 2 * var(--pad) - var(--foot)) * var(--r));
-    margin-bottom: var(--foot);
-    aspect-ratio: 3428 / 2065;
-    container-type: inline-size;
+  .field { position: absolute; inset: 0; overflow: hidden; cursor: grab; }
+  .field.held { cursor: grabbing; }
+  .world { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity .22s ease; }
+  .world.on { opacity: 1; }
+  .f {
+    position: absolute; left: 0; top: 0; display: block;
+    background: #151517; z-index: 0;
+    transition: opacity .5s ease;
+    -webkit-user-drag: none;
   }
-  .pics {
-    position: absolute; inset: 0; overflow: hidden;
-    /* the window's own rounded corners */
-    border-radius: 1.6% / 2.66%;
-    background: #0b0b0d;
-    box-shadow: 0 40px 120px -40px #000;
+  .f.dim { opacity: .05; }
+  .f.lit { z-index: 2; }
+  .f.off { display: none; }
+  .card {
+    position: absolute; left: 0; top: 0; z-index: 1;
+    background: #111113; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07), 0 30px 80px -20px #000;
+    opacity: 0; transition: opacity .45s ease; pointer-events: none;
   }
-  .pics::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09); pointer-events: none; }
-  .shot {
-    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
-    opacity: 0; transition: opacity .35s ease;
-    user-select: none; -webkit-user-select: none; -webkit-user-drag: none;
+  .card.on { opacity: 1; }
+  /* board scenes, graph islands */
+  .scene { position: absolute; left: 0; top: 0; background: rgba(255,255,255,0.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.13); pointer-events: none; }
+  .label { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 700; pointer-events: none; transform-origin: 0 0; }
+  .isl {
+    position: absolute; left: 0; top: 0; white-space: nowrap; cursor: pointer;
+    padding: .3em .5em;
+    color: #E8E6E1; font-weight: 500; z-index: 3;
   }
-  .shot.on { opacity: 1; }
+  .isl i { display: block; width: .8em; height: .8em; border-radius: 50%; background: #E8E6E1; }
+  .isl.folder i { background: none; box-shadow: inset 0 0 0 1.5px #E8E6E1; }
+  .isl span { color: var(--ink-3); margin-left: .6em; font-variant-numeric: tabular-nums; }
+  .isl:hover { color: #fff; }
+  .isl.plain { cursor: default; }
 
   /* The app's clear glass: white wash, bright rim. */
   .glass {
-    background: linear-gradient(rgba(255,255,255,0.14), rgba(255,255,255,0.07)), rgba(30,30,33,0.5);
-    -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
-    box-shadow: inset 0 0 0 1px var(--rim), inset 0 1px 0 rgba(255,255,255,0.18), 0 10px 30px -12px rgba(0,0,0,0.7);
+    background: linear-gradient(rgba(255,255,255,0.14), rgba(255,255,255,0.05)), rgba(26,26,29,0.55);
+    -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+    box-shadow: inset 0 0 0 1px var(--rim), inset 0 1px 0 rgba(255,255,255,0.2), 0 10px 30px -12px rgba(0,0,0,0.7);
   }
+  .chrome { position: absolute; z-index: 5; }
 
-  /* The site's own bar sits in the window's free top centre, level with the app's bars. */
+  /* top left: the places */
+  .tabs { left: var(--side); top: var(--top); height: 36px; padding: 3px; border-radius: 18px; display: flex; gap: 1px; }
+  .tab {
+    height: 30px; padding: 0 12px; border-radius: 15px;
+    display: inline-flex; align-items: center; gap: 5px;
+    font-weight: 600; font-size: 13px; white-space: nowrap;
+    transition: background .2s, color .2s;
+  }
+  .tab svg { width: 9px; height: 9px; }
+  .tab:hover { background: rgba(255,255,255,0.1); }
+  .tab.on { background: rgba(255,255,255,0.93); color: #111; }
+
+  /* top right: bring in */
+  .tools { right: var(--side); top: var(--top); height: 36px; padding: 3px; border-radius: 18px; display: flex; }
+  .tool { width: 34px; height: 30px; border-radius: 15px; display: grid; place-items: center; }
+  .tool svg { width: 17px; height: 17px; }
+  .tool:hover { background: rgba(255,255,255,0.12); }
+
+  /* top centre: the site's own bar */
   .dock {
-    position: absolute; left: 50%; top: 2.55cqw; transform: translate(-50%, -50%);
+    left: 50%; top: calc(var(--top) - 3px); transform: translateX(-50%);
     display: flex; align-items: center; gap: 4px;
-    height: 42px; padding: 0 5px; border-radius: 21px;
-    white-space: nowrap; z-index: 2;
+    height: 42px; padding: 0 5px; border-radius: 21px; white-space: nowrap; z-index: 7;
   }
   .brand { display: flex; align-items: center; gap: 9px; padding: 0 12px 0 6px; font-weight: 600; font-size: 14.5px; letter-spacing: -0.01em; }
   .brand img { width: 26px; height: 26px; border-radius: 7px; display: block; }
   .get { display: flex; align-items: center; gap: 2px; }
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    height: 32px; padding: 0 14px 0 11px; border-radius: 16px;
-    font-weight: 500;
+    height: 32px; padding: 0 14px 0 11px; border-radius: 16px; font-weight: 500;
     transition: background .2s, color .2s, transform .25s var(--ease);
   }
   .btn svg { width: 15px; height: 15px; flex: none; }
@@ -102,119 +128,227 @@
   .btn:active { transform: scale(.97); }
 
   .note {
-    position: absolute; left: 50%; top: calc(100% + 9px); transform: translateX(-50%);
+    left: var(--side); bottom: calc(var(--bottom) + 10px); padding-left: 6px;
     display: flex; align-items: center; gap: 10px;
     font-size: 12.5px; white-space: nowrap; color: var(--ink-2);
+    text-shadow: 0 1px 8px #000, 0 0 2px #000; pointer-events: none;
   }
   .note .ver { color: var(--ink-3); font-variant-numeric: tabular-nums; }
-  .note .sep { width: 1px; height: 12px; background: rgba(255,255,255,0.16); }
+  .note .sep { width: 1px; height: 12px; background: rgba(255,255,255,0.2); }
 
-  /* The app's own buttons in the picture are live: each .spot sits exactly over one. */
-  .spot {
-    position: absolute; z-index: 1; display: none; border-radius: 999px;
-    left: calc(var(--x) / 1400 * 100%); top: calc(var(--y) / 843 * 100%);
-    width: calc(var(--w) / 1400 * 100%); height: calc(var(--h) / 843 * 100%);
+  /* bottom centre: search and filters */
+  .bar {
+    left: 50%; bottom: var(--bottom); transform: translateX(-50%);
+    max-width: calc(100% - 2 * var(--side)); height: 38px; border-radius: 19px;
+    display: flex; align-items: center; gap: 2px; padding: 0 6px 0 5px;
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: none; touch-action: pan-x;
+    transition: opacity .25s ease, visibility .25s;
   }
-  .pics[data-screen="library"] .spot.s-library,
-  .pics[data-screen="wheel"] .spot.s-wheel,
-  .pics[data-screen="board"] .spot.s-board { display: block; }
-  .spot:hover { background: rgba(255,255,255,0.10); }
-  .spot.back { inset: 0; width: auto; height: auto; border-radius: 0; cursor: default; z-index: 0; }
-  .spot.back:hover { background: none; }
-  /* a soft ring shows what can be clicked */
-  .spot.hint::after {
-    content: ""; position: absolute; inset: -5px; border-radius: inherit;
-    box-shadow: 0 0 0 1.5px rgba(255,255,255,0.75);
-    opacity: 0; animation: ring 2.6s ease-out 1.4s infinite; pointer-events: none;
+  .bar::-webkit-scrollbar { display: none; }
+  .app:not([data-place="library"]) .bar, .app:not([data-place="library"]) .hint { opacity: 0; visibility: hidden; }
+  .search {
+    flex: none; display: flex; align-items: center; gap: 7px;
+    width: 178px; height: 28px; padding: 0 10px; border-radius: 14px; margin-right: 6px;
+    background: rgba(0,0,0,0.22); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
+    color: var(--ink-2);
   }
-  @keyframes ring { 0% { opacity: 0; transform: scale(.92); } 18% { opacity: .9; } 60%, 100% { opacity: 0; transform: scale(1.18); } }
+  .search svg { width: 13px; height: 13px; flex: none; }
+  .search input { width: 100%; min-width: 0; outline: none; user-select: text; -webkit-user-select: text; font-size: 13px; }
+  .search input::placeholder { color: var(--ink-2); opacity: .9; }
+  .menu {
+    flex: none; height: 28px; padding: 0 9px; border-radius: 14px;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    color: #d0d0cd; font-size: 13px; font-weight: 500;
+    transition: background .2s, color .2s;
+  }
+  .menu svg { width: 8px; height: 8px; opacity: .8; }
+  .menu:hover, .menu.open { background: rgba(255,255,255,0.1); }
+  .menu.active { background: rgba(255,255,255,0.92); color: #111; }
+  .menu b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .count {
+    flex: none; margin-left: 6px; padding: 0 10px 0 12px; height: 16px; line-height: 16px;
+    border-left: 1px solid rgba(255,255,255,0.16);
+    color: #d0d0cd; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .clear { flex: none; width: 22px; height: 22px; border-radius: 50%; display: none; place-items: center; color: var(--ink-2); margin-right: 4px; }
+  .clear svg { width: 9px; height: 9px; }
+  .clear:hover { background: rgba(255,255,255,0.14); color: #fff; }
+  .bar.filtering .clear { display: grid; }
+  .hue {
+    flex: none; width: 22px; height: 22px; border-radius: 50%; position: relative;
+    background: conic-gradient(from 90deg, #f43, #fe3, #4e4, #3df, #44f, #f4e, #f43);
+    box-shadow: 0 0 0 0 rgba(255,255,255,0.9); transition: box-shadow .2s;
+  }
+  .hue::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: linear-gradient(90deg, #000 50%, #fff 50%); }
+  .hue:hover, .hue.open { box-shadow: 0 0 0 2px rgba(255,255,255,0.9); }
 
-  .in { animation: in .8s var(--ease) both; }
-  .dock.in, .note.in { animation-name: drop; animation-delay: .3s; }
-  .note.in { animation-delay: .4s; }
-  @keyframes in { from { opacity: 0; } to { opacity: 1; } }
+  .hint {
+    left: 50%; bottom: calc(var(--bottom) + 48px); transform: translateX(-50%);
+    padding: 6px 12px; border-radius: 14px; font-size: 12.5px; color: var(--ink-2); white-space: nowrap;
+    pointer-events: none; transition: opacity .6s ease, visibility .6s;
+  }
+  .hint.gone { opacity: 0; visibility: hidden; }
+
+  /* menus open above the bar */
+  .pop {
+    position: absolute; z-index: 8; width: 320px; max-width: calc(100% - 16px); max-height: min(380px, 100% - 140px);
+    overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+    padding: 14px; border-radius: 18px;
+    background: rgba(28,28,30,0.96); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1), 0 24px 60px -16px #000;
+    opacity: 0; visibility: hidden; transform: translateY(6px);
+    transition: opacity .16s ease, transform .2s var(--ease), visibility .16s;
+  }
+  .pop.on { opacity: 1; visibility: visible; transform: none; }
+  .pop h4 {
+    margin: 0 0 8px; display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 10px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--ink-3);
+  }
+  .pop h4 button { font-size: 11px; letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+  .pop h4 button:hover { color: #fff; }
+  .pop section + section { margin-top: 14px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    padding: 4px 10px; border-radius: 99px; background: rgba(255,255,255,0.07);
+    font-size: 13px; white-space: nowrap; transition: background .15s, color .15s;
+  }
+  .pill span { color: var(--ink-3); margin-left: 5px; font-variant-numeric: tabular-nums; }
+  .pill:hover { background: rgba(255,255,255,0.14); }
+  .pill.on { background: rgba(255,255,255,0.92); color: #111; }
+  .pill.on span { color: #666; }
+  .pop.list { width: auto; min-width: 150px; padding: 5px; border-radius: 12px; }
+  .pop.list button { display: block; width: 100%; text-align: left; padding: 6px 12px; border-radius: 8px; font-weight: 500; }
+  .pop.list button:hover { background: rgba(255,255,255,0.12); }
+  .pop.color { width: 248px; padding: 16px; overflow: hidden; }
+  .wheel {
+    width: 216px; height: 216px; border-radius: 50%; position: relative; cursor: crosshair; touch-action: none;
+    background:
+      radial-gradient(closest-side, #fff 0, rgba(255,255,255,0.75) 30%, rgba(255,255,255,0) 88%),
+      conic-gradient(from 90deg, #f2231d, #f2e61d, #2cf21d, #1df2e6, #231df2, #f21de6, #f2231d);
+  }
+  .wheel .bw { position: absolute; left: 50%; top: 50%; width: 26%; height: 26%; margin: -13% 0 0 -13%; border-radius: 50%; background: linear-gradient(90deg, #000 50%, #fff 50%); box-shadow: 0 0 0 1px rgba(255,255,255,0.45); }
+  .wheel .dot { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,0.5), 0 2px 6px rgba(0,0,0,0.5); display: none; pointer-events: none; }
+  .pop.color p { margin: 14px 0 0; color: var(--ink-2); font-size: 13px; line-height: 1.35; min-height: 2.7em; white-space: normal; }
+
+  /* the in-app browser, shown as a picture */
+  .sheet {
+    position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 64px 16px 16px;
+    background: rgba(5,5,6,0.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility .25s;
+  }
+  .sheet.on { opacity: 1; visibility: visible; }
+  .sheet figure { margin: 0; max-width: min(100%, 1500px); max-height: 100%; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .sheet img { display: block; max-width: 100%; max-height: calc(100dvh - 130px); width: auto; height: auto; border-radius: 12px; box-shadow: 0 0 0 1px rgba(255,255,255,0.1), 0 40px 100px -30px #000; }
+  .sheet figcaption { color: var(--ink-2); font-size: 12.5px; text-align: center; }
+
+  .in { animation: drop .7s var(--ease) both; animation-delay: .25s; }
   @keyframes drop { from { opacity: 0; margin-top: -6px; } to { opacity: 1; margin-top: 0; } }
 
-  /* a small window: the bar keeps to what fits between the app's own corners */
-  @container (max-width: 980px) { .btn small { display: none; } }
-  @container (max-width: 760px) { .brand span { display: none; } .brand { padding-right: 4px; } }
+  /* narrower windows: the site's bar keeps to what fits between the app's corners */
+  @media (max-width: 1340px) {
+    .note {
+      left: 50%; bottom: auto; top: calc(var(--top) + 46px); transform: translateX(-50%);
+      height: 24px; padding: 0 11px; border-radius: 12px; font-size: 12px; text-shadow: none;
+      background: rgba(12,12,14,0.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    }
+  }
+  @media (max-width: 1100px) { .btn small { display: none; } }
+  @media (max-width: 960px) { .brand span { display: none; } .brand { padding-right: 4px; } }
 
-  /* Upright screens (phones, a tablet held tall): name on top, the window in the middle, the two buttons along the bottom. */
-  @media (max-aspect-ratio: 4/5) {
-    :root { --pad: 8px; --foot: 0px; }
-    .frame { position: static; container-type: normal; }
-    .pics { position: relative; inset: auto; width: 100%; aspect-ratio: 3428 / 2065; }
+  /* upright and small screens: name on top, places under it, search and the two buttons along the bottom */
+  @media (max-width: 860px) and (min-height: 480px) {
+    :root { --top: max(10px, env(safe-area-inset-top)); --side: 10px; --bottom: max(14px, env(safe-area-inset-bottom)); }
     .dock { display: contents; }
     .brand {
-      position: absolute; left: 0; right: 0; top: max(26px, env(safe-area-inset-top) + 10px);
-      justify-content: center; font-size: 19px; gap: 11px; padding: 0;
+      position: absolute; z-index: 5; left: 50%; top: var(--top); transform: translateX(-50%);
+      height: 36px; padding: 0 14px 0 6px; border-radius: 18px;
+      background: linear-gradient(rgba(255,255,255,0.14), rgba(255,255,255,0.05)), rgba(26,26,29,0.55);
+      -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+      box-shadow: inset 0 0 0 1px var(--rim), inset 0 1px 0 rgba(255,255,255,0.2);
     }
-    .brand img { width: 34px; height: 34px; border-radius: 9px; }
     .brand span { display: inline; }
-    .note {
-      display: flex; top: max(72px, env(safe-area-inset-top) + 56px); height: auto; padding: 0;
-      flex-direction: column; gap: 3px; font-size: 14px; color: var(--ink);
-    }
-    .note .sep { display: none; }
-    .note .ver { font-size: 12.5px; color: var(--ink-2); }
+    .note { top: calc(var(--top) + 43px); }
+    .note .sep, .note .ver { display: none; }
+    .tabs, .tools { top: calc(var(--top) + 68px); }
     .get {
-      position: absolute; left: 50%; transform: translateX(-50%); width: min(100% - 28px, 440px); bottom: max(16px, env(safe-area-inset-bottom));
-      height: 50px; padding: 0 5px; border-radius: 25px; z-index: 2;
-      background: linear-gradient(rgba(255,255,255,0.14), rgba(255,255,255,0.07)), rgba(30,30,33,0.5);
-      box-shadow: inset 0 0 0 1px var(--rim), inset 0 1px 0 rgba(255,255,255,0.18);
+      position: absolute; z-index: 7; left: 50%; transform: translateX(-50%); width: min(100% - 20px, 440px); bottom: var(--bottom);
+      height: 50px; padding: 0 5px; border-radius: 25px;
+      background: linear-gradient(rgba(255,255,255,0.14), rgba(255,255,255,0.05)), rgba(26,26,29,0.6);
+      -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+      box-shadow: inset 0 0 0 1px var(--rim), inset 0 1px 0 rgba(255,255,255,0.2);
     }
     .get .btn { flex: 1 1 0; height: 40px; border-radius: 20px; padding: 0 8px; gap: 6px; font-size: 14.5px; min-width: 0; }
     .btn small { display: none; }
-    /* the buttons are too small to hit here: a tap anywhere on the window shows the next screen */
-    .spot { display: none !important; }
-    .pics { cursor: pointer; }
+    .bar { bottom: calc(var(--bottom) + 58px); }
+    .hint { bottom: calc(var(--bottom) + 106px); }
   }
   @media (max-width: 350px) { .get .btn svg { display: none; } }
+  @media (max-height: 479px) { .note { display: none; } }
   @media (prefers-reduced-motion: reduce) {
     .in { animation: none; }
-    .shot { transition: none; }
-    .spot.hint::after { animation: none; }
+    .world, .f, .card, .pop, .sheet { transition: none; }
   }
 </style>
 </head>
 <body>
-<main class="app" id="app">
+<main class="app" id="app" data-place="library">
 
-  <div class="frame in">
-    <div class="pics" id="pics" data-screen="library">
-      <img class="shot on" src="assets/window-library-1714.jpg" srcset="assets/window-library-1714.jpg 1714w, assets/window-library.jpg 3428w" sizes="min(100vw, 166vh)" alt="The Moodlib library: film stills on a dark field, with glass bars in the corners." width="3428" height="2065" fetchpriority="high" draggable="false">
-      <img class="shot" src="assets/window-wheel-1714.jpg" srcset="assets/window-wheel-1714.jpg 1714w, assets/window-wheel.jpg 3428w" sizes="min(100vw, 166vh)" alt="The colour wheel open over the library, for finding frames by colour." width="3428" height="2065" draggable="false">
-      <img class="shot" src="assets/window-board-1714.jpg" srcset="assets/window-board-1714.jpg 1714w, assets/window-board.jpg 3428w" sizes="min(100vw, 166vh)" alt="A board: stills grouped into scenes, with the board's tools in the corners." width="3428" height="2065" draggable="false">
+  <div class="field" id="field"><div class="world" id="world"></div></div>
 
-      <button class="spot back s-wheel" data-go="library" aria-label="Close the colour wheel" tabindex="-1"></button>
-      <button class="spot hint s-library s-wheel" data-go="board" aria-label="Open a board" style="--x:137; --y:9; --w:60; --h:24"></button>
-      <button class="spot hint s-library" data-go="wheel" aria-label="Open the colour wheel" style="--x:1008; --y:800; --w:27; --h:27"></button>
-      <button class="spot s-wheel" data-go="library" aria-label="Close the colour wheel" style="--x:1008; --y:800; --w:27; --h:27"></button>
-      <button class="spot hint s-board" data-go="library" aria-label="Back to the library" style="--x:81; --y:9; --w:54; --h:24"></button>
+  <nav class="chrome tabs glass in" aria-label="Places">
+    <button class="tab on" data-place="library">Library</button>
+    <button class="tab" data-place="board" id="boards"><span id="boardName">Boards</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 3.5 3 3 3-3"/></svg></button>
+    <button class="tab" data-place="graph">Graph</button>
+  </nav>
+
+  <div class="chrome tools glass in" id="tools" hidden>
+    <button class="tool" id="globe" aria-label="Open the browser">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.4 3.9 5.4 3.9 9s-1.3 6.6-3.9 9c-2.6-2.4-3.9-5.4-3.9-9S9.400 5.400 12 3Z"/></svg>
+    </button>
+  </div>
+
+  <div class="chrome dock glass in">
+    <div class="brand">
+      <img src="assets/icon.png" alt="" width="26" height="26">
+      <span>Moodlib</span>
     </div>
-
-    <div class="dock glass in">
-      <div class="brand">
-        <img src="assets/icon.png" alt="" width="26" height="26">
-        <span>Moodlib</span>
-      </div>
-      <div class="get">
-        <a class="btn primary" id="mac" href="https://github.com/Itsedenbachar/lightbox-releases/releases/latest">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-          Download for Mac
-        </a>
-        <a class="btn ghost soon" id="ipad" href="#" aria-disabled="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="13" height="18" rx="2"/><path d="M7.5 18h2"/><rect x="16.5" y="9" width="6" height="12" rx="1.5"/></svg>
-          <span>iPad &amp; iPhone <small id="tf">TestFlight soon</small></span>
-        </a>
-      </div>
+    <div class="get">
+      <a class="btn primary" id="mac" href="https://github.com/Itsedenbachar/lightbox-releases/releases/latest">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        Download for Mac
+      </a>
+      <a class="btn ghost soon" id="ipad" href="#" aria-disabled="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="13" height="18" rx="2"/><path d="M7.5 18h2"/><rect x="16.5" y="9" width="6" height="12" rx="1.5"/></svg>
+        <span>iPad &amp; iPhone <small id="tf">TestFlight soon</small></span>
+      </a>
     </div>
+  </div>
 
-    <div class="note in">
-      <span class="line">A place for your references.</span>
-      <span class="sep"></span>
-      <span class="ver" id="ver">macOS 15 or later</span>
-    </div>
+  <div class="chrome note in">
+    <span class="line">A place for your references.</span>
+    <span class="sep"></span>
+    <span class="ver" id="ver">macOS 15 or later</span>
+  </div>
+
+  <div class="chrome hint glass in" id="hint">Drag to move around. Pinch to zoom.</div>
+
+  <div class="chrome bar glass in" id="bar">
+    <label class="search">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="m10.600 10.600 3.200 3.200"/></svg>
+      <input id="q" type="search" placeholder="Search frames" autocomplete="off" spellcheck="false" enterkeyhint="search">
+    </label>
+    <span id="menus" style="display:contents"></span>
+    <span class="count" id="count"></span>
+    <button class="clear" id="clear" aria-label="Clear filters"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8"/></svg></button>
+    <button class="hue" id="hue" aria-label="Find by colour"></button>
+  </div>
+
+  <div class="pop" id="pop"></div>
+
+  <div class="sheet" id="sheet" aria-hidden="true">
+    <figure>
+      <img id="sheetPic" alt="Moodlib's own browser open on a film stills site." decoding="async">
+      <figcaption>In the Mac app this is a real browser. What you download on a site lands in your library.</figcaption>
+    </figure>
   </div>
 
 </main>
@@ -244,25 +378,607 @@
       if (version) document.getElementById("ver").textContent = `Version ${version} · macOS 15 or later`;
     })
     .catch(() => {});
+</script>
 
-  // The app's own buttons in the picture are live: each one shows the screen it opens in the app.
-  const pics = document.getElementById("pics");
-  const screens = ["library", "wheel", "board"];
-  const shots = [...pics.querySelectorAll(".shot")];
-  function show(name) {
-    pics.dataset.screen = name;
-    shots.forEach((s, k) => s.classList.toggle("on", screens[k] === name));
+<script>
+// A small Moodlib that runs on the page: the same row, gather, colour and graph rules as the app,
+// over a sample of pictures in app/ (s = 400 wide, l = 1000 wide).
+(async function () {
+  const $ = s => document.querySelector(s);
+  const app = $("#app"), field = $("#field"), world = $("#world"), bar = $("#bar"), pop = $("#pop");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  let D;
+  try { D = await (await fetch("app/data.json")).json(); } catch { return; }
+  const V = D.visuals, N = V.length, T = D.tags, B = D.board;
+  const SHARP = 500;   // widest a 1000 px file is shown, in screen points: two file pixels per point
+
+  // ---------- pictures ----------
+  const nodes = V.map((v, i) => {
+    const img = el("img", "f");
+    img.alt = ""; img.decoding = "async"; img.draggable = false; img.dataset.i = i;
+    world.appendChild(img);
+    return img;
+  });
+  const tier = new Uint8Array(N);      // 0 nothing yet, 1 small, 2 large
+  const asked = new Uint8Array(N);
+  function load(i, t) {
+    if (asked[i] >= t) return Promise.resolve();
+    asked[i] = t;
+    const pic = new Image();
+    pic.src = `app/${t === 2 ? "l" : "s"}/${i}.jpg`;
+    return pic.decode().then(() => { if (tier[i] < t) { tier[i] = t; nodes[i].src = pic.src; } }).catch(() => { if (asked[i] === t) asked[i] = tier[i]; });
   }
-  function step(d) { show(screens[(screens.indexOf(pics.dataset.screen) + d + screens.length) % screens.length]); }
-  pics.addEventListener("click", e => {
-    const spot = e.target.closest(".spot");
-    if (spot) show(spot.dataset.go);
-    else if (matchMedia("(max-aspect-ratio: 4/5)").matches) step(1);
+
+  // ---------- where things sit ----------
+  // Library rows: a fixed count per row, each picture's size and gap from its own id, full rows ending on one edge.
+  function placeLibrary() {
+    const cols = Math.max(4, Math.ceil(Math.sqrt(N) * 1.1));
+    const items = V.map((v, i) => {
+      const r = v.z.map(b => b / 255), h = 150 * (0.8 + r[0] * 0.45);
+      return { i, h, w: h * clamp(v.a, 0.5, 2.6), gap: 50 + r[1] * 110, dy: (r[2] - 0.5) * 80 };
+    });
+    const rows = [];
+    for (let i = 0; i < N; i += cols) rows.push(items.slice(i, i + cols));
+    const stat = rows.map((row, ri) => {
+      const indent = ri % 2 ? 160 : 0, k = row.length - 1;
+      const sw = row.reduce((s, it) => s + it.w, 0), sg = row.slice(0, -1).reduce((s, it) => s + it.gap, 0);
+      return { indent, k, sg, natural: indent + sw + sg, tight: indent + sw + 20 * k, full: row.length === cols };
+    });
+    const full = stat.filter(s => s.full);
+    const edge = Math.max(Math.max(...full.map(s => s.tight)), full.reduce((s, r) => s + r.natural, 0) / full.length);
+    const out = [];
+    rows.forEach((row, ri) => {
+      const s = stat[ri], room = s.sg - 20 * s.k;
+      const f = s.full && room > 0 ? 1 + (edge - s.natural) / room : 1;
+      let x = s.indent;
+      row.forEach(it => { out[it.i] = { x: x + it.w / 2, y: ri * 270 + it.dy, w: it.w, h: it.h, r: 0 }; x += it.w + 20 + (it.gap - 20) * f; });
+    });
+    return out;
+  }
+
+  // A filter gathers the lit pictures into one tidy block on a card.
+  function placeGather(lit, home) {
+    const h = 160, gap = h * 0.175, rowGap = h * 0.2, margin = h * 0.35;
+    const ws = lit.map(i => h * clamp(V[i].a, 0.5, 2.6));
+    const run = ws.reduce((s, w) => s + w + gap, 0);
+    const rowCount = Math.max(1, Math.round(Math.sqrt(run / (1.7 * (h + rowGap)))));
+    const target = run / rowCount;
+    const rows = [[]]; let width = 0;
+    lit.forEach((i, k) => {
+      if (width > 0 && width + ws[k] > target * 1.04) { rows.push([]); width = 0; }
+      rows[rows.length - 1].push(k); width += ws[k] + gap;
+    });
+    const ax = lit.reduce((s, i) => s + home[i].x, 0) / lit.length, ay = lit.reduce((s, i) => s + home[i].y, 0) / lit.length;
+    const widths = rows.map(r => r.reduce((s, k) => s + ws[k], 0) + gap * (r.length - 1));
+    const bw = Math.max(...widths), bh = rows.length * h + (rows.length - 1) * rowGap;
+    const out = new Map();
+    rows.forEach((r, ri) => {
+      let x = ax - widths[ri] / 2;
+      const y = ay - bh / 2 + ri * (h + rowGap) + h / 2;
+      r.forEach(k => { out.set(lit[k], { x: x + ws[k] / 2, y, w: ws[k], h, r: 0 }); x += ws[k] + gap; });
+    });
+    return { rects: out, card: { x: ax - bw / 2 - margin, y: ay - bh / 2 - margin, w: bw + 2 * margin, h: bh + 2 * margin } };
+  }
+
+  function placeBoard() {
+    const out = [];
+    B.items.forEach(it => { out[it.v] = { x: it.x, y: it.y, w: it.w, h: it.w / V[it.v].a, r: it.r || 0, zi: it.z }; });
+    return out;
+  }
+
+  // Graph: each board or folder is an island, its pictures in brick rows around the middle; islands packed biggest first.
+  function placeGraph() {
+    const pitch = 58, rowPitch = pitch * 0.64, gap = 84;
+    const groups = [{ name: B.name, kind: "board", ids: [...new Set(B.items.map(it => it.v))] }];
+    const taken = new Set(groups[0].ids), byName = new Map();
+    V.forEach((v, i) => { if (taken.has(i) || !v.c) return; if (!byName.has(v.c)) byName.set(v.c, []); byName.get(v.c).push(i); });
+    byName.forEach((ids, name) => groups.push({ name, kind: "folder", ids }));
+    const loose = V.map((v, i) => i).filter(i => !taken.has(i) && !V[i].c);
+    groups.sort((a, b) => b.ids.length - a.ids.length);
+    groups.forEach(g => {
+      const n = g.ids.length, span = Math.ceil(Math.sqrt(n)) + 3, cells = [];
+      for (let row = -span; row <= span; row++) for (let col = -span; col <= span; col++) {
+        const cx = col * pitch + (Math.abs(row) % 2 ? pitch / 2 : 0), cy = row * rowPitch;
+        if ((cx / 54) ** 2 + (cy / 36) ** 2 < 1) continue;
+        cells.push({ cx, cy, d: Math.hypot(cx, cy * 1.15), a: Math.atan2(cy, cx) });
+      }
+      cells.sort((p, q) => p.d - q.d || p.a - q.a);
+      g.cells = cells.slice(0, n);
+      g.room = Math.max(Math.max(...g.cells.map(c => Math.hypot(c.cx, c.cy))) + 29, 70);
+      g.top = Math.min(...g.cells.map(c => c.cy)) - 30;
+    });
+    groups.forEach((g, k) => {
+      if (!k) { g.x = 0; g.y = 0; return; }
+      let dist = groups[0].room + g.room + gap, angle = -Math.PI / 2;
+      for (let guard = 0; guard < 20000; guard++) {
+        const px = Math.cos(angle) * dist, py = Math.sin(angle) * dist * 0.8;
+        if (groups.slice(0, k).every(o => Math.hypot(px - o.x, py - o.y) >= o.room + g.room + gap)) { g.x = px; g.y = py; break; }
+        const step = Math.max(0.05, g.room * 0.7 / dist);
+        angle += step; dist += step / (2 * Math.PI) * (g.room + gap);
+      }
+    });
+    const tile = i => V[i].a >= 1 ? { w: 46, h: 46 / V[i].a } : { w: 46 * V[i].a, h: 46 };
+    const out = [];
+    groups.forEach(g => g.ids.forEach((i, k) => { out[i] = { x: g.x + g.cells[k].cx, y: g.y + g.cells[k].cy, ...tile(i), r: 0 }; }));
+    if (loose.length) {
+      const bottom = Math.max(...groups.map(g => g.y + g.room)), cols = Math.ceil(Math.sqrt(loose.length * 2.4));
+      const left = -(cols - 1) * pitch / 2, top = bottom + 120;
+      loose.forEach((i, k) => { out[i] = { x: left + (k % cols) * pitch, y: top + Math.floor(k / cols) * pitch * 0.8, ...tile(i), r: 0 }; });
+      groups.push({ name: "Unsorted", kind: "plain", ids: loose, x: 0, y: top, top: -44, room: 0 });
+    }
+    return { rects: out, groups };
+  }
+
+  const home = placeLibrary(), boardRects = placeBoard(), graph = placeGraph();
+  const boundsOf = rects => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    rects.forEach(r => { if (!r) return; x0 = Math.min(x0, r.x - r.w / 2); x1 = Math.max(x1, r.x + r.w / 2); y0 = Math.min(y0, r.y - r.h / 2); y1 = Math.max(y1, r.y + r.h / 2); });
+    return { x0, y0, x1, y1 };
+  };
+  const sceneRects = B.scenes.map(s => ({ x: s.x, y: s.y, w: s.w, h: s.h }));
+  const places = {
+    library: { rects: home, bounds: boundsOf(home), widest: Math.max(...home.map(r => r.w)), cap: 9 },
+    board: { rects: boardRects, bounds: boundsOf([...boardRects, ...sceneRects]), widest: Math.max(...boardRects.filter(Boolean).map(r => r.w)), cap: 9 },
+    graph: { rects: graph.rects, bounds: boundsOf(graph.rects), widest: 46, cap: 3.2 },
+  };
+
+  // ---------- extras drawn with the pictures: the gather card, scenes, island names ----------
+  const card = el("div", "card"); world.appendChild(card);
+  let cardRect = null;
+  const decor = { library: [], board: [], graph: [] };
+  B.scenes.forEach(s => {
+    const box = el("div", "scene"), name = el("div", "label", s.n);
+    decor.board.push({ el: box, x: s.x - s.w / 2, y: s.y - s.h / 2, w: s.w, h: s.h });
+    decor.board.push({ el: name, x: s.x - s.w / 2 + 4, y: s.y - s.h / 2 - 34, font: 24, min: 10, max: 24 });
   });
+  graph.groups.forEach(g => {
+    const name = el("div", "isl " + g.kind, g.name); name.appendChild(el("span", "", g.ids.length));
+    name.dataset.kind = g.kind; name.dataset.name = g.name;
+    decor.graph.push({ el: name, x: g.x, y: g.y + g.top, font: 10, min: 9, max: 17, centre: true });
+    if (g.kind === "plain") return;
+    const hub = el("div", "isl " + g.kind); hub.appendChild(el("i"));
+    hub.dataset.kind = g.kind; hub.dataset.name = g.name;
+    decor.graph.push({ el: hub, x: g.x, y: g.y, font: 12, min: 6, max: 30, centre: true });
+  });
+  Object.values(decor).flat().forEach(d => { d.el.style.display = "none"; world.appendChild(d.el); });
+
+  // ---------- camera and drawing ----------
+  let W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 3);
+  let place = "library";
+  const cams = {}, limits = {};
+  let cam;                                    // { z, cx, cy }: the world point in the middle of the screen and the zoom
+  const cur = home.map(r => ({ ...r }));      // where each picture is drawn right now
+  const shown = new Uint8Array(N).fill(1);
+  let dirty = true, lastZ = 0;
+
+  function fit(b, padX, padY) { return Math.min((W - padX) / (b.x1 - b.x0), (H - padY) / (b.y1 - b.y0)); }
+  function measure() {
+    W = innerWidth; H = innerHeight;
+    for (const key in places) {
+      const p = places[key], whole = fit(p.bounds, 80, 220);
+      const max = Math.min(p.cap, SHARP / p.widest);
+      limits[key] = { min: Math.min(whole, max), max, whole };
+    }
+  }
+  function startCam(key) {
+    const b = places[key].bounds, l = limits[key], mid = { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2 };
+    if (key === "library") return { z: clamp(W / 2400, 0.34, Math.min(0.8, l.max)), ...mid };
+    return { z: clamp(l.whole, l.min, l.max), ...mid };
+  }
+  function hold() {
+    const b = places[place].bounds, l = limits[place];
+    cam.z = clamp(cam.z, l.min, l.max);
+    cam.cx = clamp(cam.cx, b.x0, b.x1); cam.cy = clamp(cam.cy, b.y0, b.y1);
+  }
+  function draw() {
+    const z = cam.z;
+    world.style.transform = `translate(${W / 2 - cam.cx * z}px,${H / 2 - cam.cy * z}px)`;
+    if (!dirty && z === lastZ) return;
+    dirty = false; lastZ = z;
+    for (let i = 0; i < N; i++) {
+      if (!shown[i]) continue;
+      const r = cur[i], s = nodes[i].style;
+      s.width = r.w * z + "px"; s.height = r.h * z + "px";
+      s.transform = `translate(${(r.x - r.w / 2) * z}px,${(r.y - r.h / 2) * z}px)` + (r.r ? ` rotate(${r.r}deg)` : "");
+    }
+    if (cardRect) {
+      const s = card.style;
+      s.width = cardRect.w * z + "px"; s.height = cardRect.h * z + "px"; s.borderRadius = 22 * z + "px";
+      s.transform = `translate(${cardRect.x * z}px,${cardRect.y * z}px)`;
+    }
+    for (const d of decor[place]) {
+      const s = d.el.style;
+      if (d.w) { s.width = d.w * z + "px"; s.height = d.h * z + "px"; s.borderRadius = 3 * z + "px"; }
+      if (d.font) s.fontSize = clamp(d.font * z, d.min, d.max) + "px";
+      s.transform = `translate(${d.x * z}px,${d.y * z}px)` + (d.centre ? " translate(-50%,-50%)" : "");
+    }
+  }
+
+  // Sharpness: a picture swaps to its large file as soon as it is drawn wider than the small one can fill.
+  let sharpTimer = 0;
+  function sharpen() {
+    clearTimeout(sharpTimer);
+    sharpTimer = setTimeout(() => {
+      const z = cam.z, x0 = cam.cx - W / 2 / z - 150 / z, x1 = cam.cx + W / 2 / z + 150 / z, y0 = cam.cy - H / 2 / z - 150 / z, y1 = cam.cy + H / 2 / z + 150 / z;
+      for (let i = 0; i < N; i++) {
+        if (!shown[i]) continue;
+        const r = cur[i];
+        if (r.x + r.w / 2 < x0 || r.x - r.w / 2 > x1 || r.y + r.h / 2 < y0 || r.y - r.h / 2 > y1) continue;
+        load(i, r.w * z * dpr > 410 ? 2 : 1);
+      }
+    }, 90);
+  }
+
+  // One clock moves the camera and the pictures; a hand on the field takes the camera back at once.
+  let camMove = null, picMove = null, frame = 0;
+  const easeOut = t => 1 - Math.pow(1 - t, 3), easeInOut = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  function tick(now) {
+    frame = 0;
+    if (camMove) {
+      const m = camMove, t = clamp((now - m.t0) / m.dur, 0, 1), e = m.ease(t);
+      cam.z = m.from.z * Math.pow(m.to.z / m.from.z, e);
+      cam.cx = m.from.cx + (m.to.cx - m.from.cx) * e; cam.cy = m.from.cy + (m.to.cy - m.from.cy) * e;
+      if (t === 1) camMove = null;
+    }
+    if (picMove) {
+      const m = picMove, t = clamp((now - m.t0) / m.dur, 0, 1), e = m.ease(t);
+      for (const [i, a, b] of m.list) { const c = cur[i]; c.x = a.x + (b.x - a.x) * e; c.y = a.y + (b.y - a.y) * e; c.w = a.w + (b.w - a.w) * e; c.h = a.h + (b.h - a.h) * e; }
+      dirty = true;
+      if (t === 1) picMove = null;
+    }
+    draw();
+    if (camMove || picMove) frame = requestAnimationFrame(tick); else sharpen();
+  }
+  const run = () => { if (!frame) frame = requestAnimationFrame(tick); };
+  function glideCam(to, dur, ease = easeInOut) {
+    const l = limits[place];
+    to = { z: clamp(to.z, l.min, l.max), cx: to.cx, cy: to.cy };
+    if (reduce) { cam.z = to.z; cam.cx = to.cx; cam.cy = to.cy; camMove = null; draw(); sharpen(); return; }
+    camMove = { from: { ...cam }, to, dur, ease, t0: performance.now() }; run();
+  }
+  function glidePics(targets, dur, ease) {
+    const list = [];
+    for (let i = 0; i < N; i++) {
+      const b = targets[i], a = cur[i];
+      if (!b || (a.x === b.x && a.y === b.y && a.w === b.w)) continue;
+      list.push([i, { ...a }, b]);
+    }
+    if (reduce) { list.forEach(([i, , b]) => Object.assign(cur[i], b)); dirty = true; picMove = null; draw(); sharpen(); return; }
+    picMove = { list, dur, ease, t0: performance.now() }; run();
+  }
+
+  // ---------- filters ----------
+  const filter = { text: "", tags: new Set(), years: new Set(), coll: null, color: null };
+  const tagCount = new Uint16Array(T.length), yearCount = new Map(), collCount = new Map();
+  V.forEach(v => { v.t.forEach(t => tagCount[t]++); yearCount.set(v.y, (yearCount.get(v.y) || 0) + 1); if (v.c) collCount.set(v.c, (collCount.get(v.c) || 0) + 1); });
+  const colours = V.map(v => Uint8Array.from(atob(v.k), c => c.charCodeAt(0)));
+  const wordsOf = s => s.toLowerCase().match(/[a-z0-9]+/g) || [];
+  const hay = V.map(v => [...new Set([...v.t.flatMap(t => wordsOf(T[t].n)), ...(v.c ? wordsOf(v.c) : [])])]);
+  const isActive = () => !!(filter.text.trim() || filter.tags.size || filter.years.size || filter.coll || filter.color);
+
+  // The colour wheel's rule: how much of a picture sits near the picked colour.
+  function colourMatches(pick) {
+    const score = new Float32Array(N);
+    if (pick.sat < 0.15) {
+      for (let i = 0; i < N; i++) { const m = colours[i], lit = 1 - m[49] / 255; score[i] = lit < 0.2 ? 0 : m[48] / 255 / lit; }
+      return new Set([...score.keys()].filter(i => score[i] >= 0.95));
+    }
+    const w = new Float32Array(48);
+    [[0, 0.35], [1, 0.75]].forEach(([band, centre]) => {
+      const bandWeight = Math.max(0.1, 1 - Math.abs(pick.sat - centre) * 1.5);
+      for (let s = 0; s < 24; s++) {
+        let d = Math.abs(pick.hue - (s * 15 + 7.5)) % 360; if (d > 180) d = 360 - d;
+        w[band * 24 + s] = bandWeight * Math.max(0, 1 - d / 30);
+      }
+    });
+    for (let i = 0; i < N; i++) { let sum = 0; const m = colours[i]; for (let k = 0; k < 48; k++) sum += m[k] * w[k]; score[i] = sum / 255; }
+    const order = [...score.keys()].sort((a, b) => score[b] - score[a]);
+    let hits = order.filter(i => score[i] >= 0.08);
+    if (hits.length < 12) hits = order.slice(0, 12).filter(i => score[i] >= 0.03);
+    return new Set(hits);
+  }
+  function colourName(pick) {
+    if (pick.sat < 0.15) return "Black and white";
+    const h = pick.hue, name = h < 15 ? "Red" : h < 40 ? "Orange" : h < 65 ? "Yellow" : h < 165 ? "Green" : h < 190 ? "Teal" : h < 250 ? "Blue" : h < 290 ? "Purple" : h < 345 ? "Pink" : "Red";
+    return pick.sat < 0.55 ? "Soft " + name.toLowerCase() : name;
+  }
+  function litNow() {
+    const query = wordsOf(filter.text), coloured = filter.color ? colourMatches(filter.color) : null, out = [];
+    for (let i = 0; i < N; i++) {
+      const v = V[i];
+      if (filter.years.size && !filter.years.has(v.y)) continue;
+      if (filter.coll && v.c !== filter.coll) continue;
+      if (coloured && !coloured.has(i)) continue;
+      let ok = true;
+      for (const t of filter.tags) if (!v.t.includes(t)) { ok = false; break; }
+      if (ok && query.length) ok = query.every(q => hay[i].some(w => w === q || (q.length >= 3 && w.startsWith(q))));
+      if (ok) out.push(i);
+    }
+    return out;
+  }
+
+  let lit = null, litSet = null, before = null, focused = null, focusBack = null;
+  function applyFilter() {
+    const on = isActive();
+    lit = on ? litNow() : null; litSet = lit && new Set(lit);
+    paintBar();
+    if (place !== "library") return;
+    focused = null;
+    if (on && lit.length) {
+      const g = placeGather(lit, home), targets = home.map((r, i) => g.rects.get(i) || r);
+      cardRect = g.card; card.classList.add("on");
+      nodes.forEach((n, i) => { n.classList.toggle("lit", litSet.has(i)); n.classList.toggle("dim", !litSet.has(i)); });
+      if (!before) before = { ...cam };
+      glidePics(targets, 600, easeOut);
+      const z = Math.min((W - 60) / g.card.w, (H - 230) / g.card.h, 1);
+      glideCam({ z, cx: g.card.x + g.card.w / 2, cy: g.card.y + g.card.h / 2 + 10 / z }, 600, easeOut);
+      lit.forEach(i => load(i, 1));
+    } else {
+      card.classList.remove("on");
+      nodes.forEach((n, i) => { n.classList.toggle("dim", on); n.classList.remove("lit"); });
+      glidePics(home, on ? 600 : 1100, easeInOut);
+      if (!on && before) { glideCam(before, 1100, easeInOut); before = null; }
+    }
+    dirty = true; run();
+  }
+  function clearFilter() {
+    filter.text = ""; filter.tags.clear(); filter.years.clear(); filter.coll = null; filter.color = null;
+    $("#q").value = ""; closePop(); applyFilter();
+  }
+
+  // ---------- the filter bar ----------
+  const chevron = '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 6.500 3-3 3 3"/></svg>';
+  const groupsOf = names => names.map(g => ({ title: g, tags: T.map((t, k) => k).filter(k => T[k].g === g && tagCount[k]).sort((a, b) => tagCount[b] - tagCount[a]) })).filter(g => g.tags.length);
+  const main = ["Time", "Light", "Mood", "Location"];
+  const rest = [...new Set(T.map(t => t.g))].filter(g => !main.includes(g));
+  const menus = [
+    { key: "year", title: "Year", picked: () => filter.years.size },
+    { key: "coll", title: "Collections", picked: () => filter.coll ? 1 : 0 },
+    ...main.map(g => ({ key: g, title: g, groups: groupsOf([g]) })),
+    { key: "more", title: "More", groups: groupsOf(rest) },
+  ].filter(m => !m.groups || m.groups.length);
+  menus.forEach(m => {
+    if (m.groups) m.picked = () => m.groups.reduce((s, g) => s + g.tags.filter(t => filter.tags.has(t)).length, 0);
+    m.button = el("button", "menu"); m.button.dataset.menu = m.key;
+    m.button.addEventListener("click", () => openPop === m.key ? closePop() : showMenu(m));
+    $("#menus").appendChild(m.button);
+  });
+  function paintBar() {
+    menus.forEach(m => {
+      const n = m.picked();
+      m.button.innerHTML = m.title + (n ? ` <b>${n}</b>` : "") + chevron;
+      m.button.classList.toggle("active", n > 0); m.button.classList.toggle("open", openPop === m.key);
+    });
+    const on = isActive();
+    $("#count").textContent = on ? `${lit.length} / ${N}` : N;
+    bar.classList.toggle("filtering", on);
+    $("#hue").classList.toggle("open", openPop === "color" || !!filter.color);
+  }
+
+  let openPop = null;
+  function closePop() { if (!openPop) return; openPop = null; pop.classList.remove("on"); paintBar(); }
+  function placePop(anchor, above) {
+    const a = anchor.getBoundingClientRect(), w = pop.offsetWidth;
+    pop.style.left = clamp(a.left + a.width / 2 - w / 2, 8, W - w - 8) + "px";
+    if (above) { pop.style.top = "auto"; pop.style.bottom = H - a.top + 10 + "px"; }
+    else { pop.style.bottom = "auto"; pop.style.top = a.bottom + 8 + "px"; }
+    pop.classList.add("on");
+  }
+  function section(title, pills, clear) {
+    const s = el("section"), h = el("h4", "", title);
+    if (clear && pills.some(p => p.on)) { const c = el("button", "", "Clear"); c.addEventListener("click", clear); h.appendChild(c); }
+    const wrap = el("div", "pills");
+    pills.forEach(p => {
+      const b = el("button", "pill" + (p.on ? " on" : ""), p.label);
+      b.appendChild(el("span", "", p.count)); b.addEventListener("click", p.pick); wrap.appendChild(b);
+    });
+    s.append(h, wrap); return s;
+  }
+  function showMenu(m) {
+    const again = () => { applyFilter(); showMenu(m); };
+    pop.className = "pop"; pop.replaceChildren();
+    if (m.key === "year") {
+      const years = [...yearCount.keys()].sort((a, b) => (b || -1) - (a || -1));
+      pop.appendChild(section("Year", years.map(y => ({
+        label: y ? String(y) : "No date", count: yearCount.get(y), on: filter.years.has(y),
+        pick: () => { filter.years.has(y) ? filter.years.delete(y) : filter.years.add(y); again(); },
+      })), () => { filter.years.clear(); again(); }));
+    } else if (m.key === "coll") {
+      const names = [...collCount.keys()].sort((a, b) => a.localeCompare(b));
+      pop.appendChild(section("Folder", names.map(n => ({
+        label: n, count: collCount.get(n), on: filter.coll === n,
+        pick: () => { filter.coll = filter.coll === n ? null : n; closePop(); applyFilter(); },
+      })), () => { filter.coll = null; again(); }));
+    } else {
+      m.groups.forEach(g => pop.appendChild(section(g.title, g.tags.map(t => ({
+        label: T[t].n, count: tagCount[t], on: filter.tags.has(t),
+        pick: () => { filter.tags.has(t) ? filter.tags.delete(t) : filter.tags.add(t); again(); },
+      })), () => { g.tags.forEach(t => filter.tags.delete(t)); again(); })));
+    }
+    openPop = m.key; paintBar(); placePop(m.button, true);
+  }
+
+  // the colour wheel
+  function showWheel() {
+    pop.className = "pop color"; pop.replaceChildren();
+    const title = el("h4", "", "Color");
+    const wheel = el("div", "wheel"), dot = el("div", "dot"), text = el("p");
+    wheel.append(el("div", "bw"), dot);
+    pop.append(title, wheel, text);
+    const say = () => {
+      const p = filter.color;
+      text.textContent = p ? `${colourName(p)} · ${lit.length} frame${lit.length === 1 ? "" : "s"}` : "Pick a color. The center finds black and white frames.";
+      dot.style.display = p && p.sat >= 0.15 ? "block" : "none";
+      if (p) { const a = p.hue * Math.PI / 180; dot.style.left = 50 + Math.cos(a) * p.sat * 50 + "%"; dot.style.top = 50 + Math.sin(a) * p.sat * 50 + "%"; dot.style.background = `hsl(${p.hue} ${Math.round(40 + p.sat * 60)}% ${Math.round(88 - p.sat * 38)}%)`; }
+      if (p && !title.querySelector("button")) { const c = el("button", "", "Clear"); c.addEventListener("click", () => { filter.color = null; applyFilter(); showWheel(); }); title.appendChild(c); }
+    };
+    let last = 0;
+    const pick = (e, final) => {
+      const b = wheel.getBoundingClientRect(), dx = e.clientX - b.left - b.width / 2, dy = e.clientY - b.top - b.height / 2;
+      const dist = Math.min(1, Math.hypot(dx, dy) / (b.width / 2));
+      filter.color = dist < 0.26 ? { hue: 0, sat: 0 } : { hue: (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, sat: dist };
+      const now = performance.now();
+      if (final || now - last > 140) { last = now; applyFilter(); }
+      say();
+    };
+    wheel.addEventListener("pointerdown", e => { wheel.setPointerCapture(e.pointerId); pick(e, true); });
+    wheel.addEventListener("pointermove", e => { if (e.buttons || e.pointerType === "touch") pick(e, false); });
+    wheel.addEventListener("pointerup", e => pick(e, true));
+    say();
+    openPop = "color"; paintBar(); placePop($("#hue"), true);
+  }
+  $("#hue").addEventListener("click", () => openPop === "color" ? closePop() : showWheel());
+  $("#clear").addEventListener("click", clearFilter);
+  let typing = 0;
+  $("#q").addEventListener("input", e => { clearTimeout(typing); typing = setTimeout(() => { filter.text = e.target.value; closePop(); applyFilter(); }, 180); });
+  $("#q").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
+
+  // ---------- places ----------
+  function enter(key, then) {
+    if (key === place) { then && then(); return; }
+    closePop(); camMove = picMove = null; focused = null;
+    world.classList.remove("on");
+    setTimeout(() => {
+      cams[place] = before || { ...cam }; before = null;
+      decor[place].forEach(d => d.el.style.display = "none");
+      place = key; app.dataset.place = key;
+      const rects = places[key].rects;
+      for (let i = 0; i < N; i++) {
+        const r = rects[i]; shown[i] = r ? 1 : 0;
+        nodes[i].classList.toggle("off", !r); nodes[i].classList.remove("dim", "lit");
+        nodes[i].style.zIndex = r && r.zi != null ? r.zi + 1 : "";
+        if (r) Object.assign(cur[i], { r: 0 }, r);
+      }
+      cardRect = null; card.classList.remove("on");
+      decor[key].forEach(d => d.el.style.display = "");
+      cam = cams[key] ? { ...cams[key] } : startCam(key);
+      hold(); dirty = true; draw(); sharpen();
+      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.place === key));
+      $("#boardName").textContent = key === "board" ? B.name : "Boards";
+      if (key === "library" && isActive()) { filter.text = ""; filter.tags.clear(); filter.years.clear(); filter.coll = null; filter.color = null; $("#q").value = ""; }
+      lit = litSet = null; paintBar();
+      then && then();
+      requestAnimationFrame(() => world.classList.add("on"));
+    }, reduce ? 0 : 200);
+  }
+  document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+    if (t.dataset.place !== "board" || place === "board") return enter(t.dataset.place === "board" ? "board" : t.dataset.place);
+    if (openPop === "boards") return closePop();
+    pop.className = "pop list"; pop.replaceChildren();
+    const item = el("button", "", B.name); item.addEventListener("click", () => enter("board")); pop.appendChild(item);
+    openPop = "boards"; placePop(t, false);
+  }));
+
+  // ---------- hands on the field ----------
+  function zoomAt(x, y, z) {
+    const l = limits[place]; z = clamp(z, l.min, l.max);
+    const wx = cam.cx + (x - W / 2) / cam.z, wy = cam.cy + (y - H / 2) / cam.z;
+    cam.z = z; cam.cx = wx - (x - W / 2) / z; cam.cy = wy - (y - H / 2) / z;
+  }
+  function moved() { camMove = null; focused = null; hold(); draw(); sharpen(); $("#hint").classList.add("gone"); }
+  function focus(i) {
+    const r = cur[i], l = limits[place];
+    if (focused === i && focusBack) { glideCam(focusBack, 500); focused = null; return; }
+    if (focused == null) focusBack = { ...cam };
+    focused = i;
+    glideCam({ z: Math.max(cam.z, Math.min(l.max, W * 0.8 / r.w, (H - 230) * 0.9 / r.h)), cx: r.x, cy: r.y }, 500);
+  }
+  function tap(target) {
+    const hub = target.closest && target.closest(".isl");
+    if (hub) {
+      if (hub.dataset.kind === "board") enter("board");
+      else if (hub.dataset.kind === "folder") enter("library", () => { filter.coll = hub.dataset.name; applyFilter(); });
+      return;
+    }
+    const i = target.dataset && target.dataset.i != null ? +target.dataset.i : null;
+    if (place === "library" && isActive()) { if (i != null && litSet.has(i)) focus(i); else clearFilter(); return; }
+    if (i != null) focus(i);
+    else if (focused != null && focusBack) { glideCam(focusBack, 500); focused = null; }
+  }
+  const fingers = new Map(); let drag = null, pinch = null;
+  field.addEventListener("pointerdown", e => {
+    if (e.button) return;
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    const shut = !!openPop; closePop();
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { field.setPointerCapture(e.pointerId); } catch {}
+    if (fingers.size === 1) { drag = { x: e.clientX, y: e.clientY, cx: cam.cx, cy: cam.cy, far: shut, target: e.target }; field.classList.add("held"); }
+    else if (fingers.size === 2) { const [a, b] = [...fingers.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: cam.z }; drag = null; }
+  });
+  field.addEventListener("pointermove", e => {
+    if (!fingers.has(e.pointerId)) return;
+    const was = fingers.get(e.pointerId); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && fingers.size === 2) {
+      const [a, b] = [...fingers.values()];
+      cam.cx -= (e.clientX - was.x) / 2 / cam.z; cam.cy -= (e.clientY - was.y) / 2 / cam.z;
+      zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d);
+      moved();
+    } else if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.far && Math.hypot(dx, dy) < 5) return;
+      drag.far = true; drag.panned = true;
+      cam.cx = drag.cx - dx / cam.z; cam.cy = drag.cy - dy / cam.z;
+      moved();
+    }
+  });
+  const lift = e => {
+    if (!fingers.has(e.pointerId)) return;
+    fingers.delete(e.pointerId);
+    if (fingers.size < 2) pinch = null;
+    if (!fingers.size) {
+      field.classList.remove("held");
+      if (drag && !drag.far && e.type === "pointerup") tap(drag.target);
+      drag = null;
+    }
+  };
+  field.addEventListener("pointerup", lift); field.addEventListener("pointercancel", lift);
+  app.addEventListener("wheel", e => {
+    if (e.target.closest(".pop")) return;
+    e.preventDefault();
+    if (e.target.closest(".bar") && Math.abs(e.deltaX) > Math.abs(e.deltaY)) { bar.scrollLeft += e.deltaX; return; }
+    const unit = e.deltaMode ? 16 : 1;
+    if (e.ctrlKey || e.metaKey) zoomAt(e.clientX, e.clientY, cam.z * Math.exp(-e.deltaY * unit * 0.01));
+    else { cam.cx += e.deltaX * unit / cam.z; cam.cy += e.deltaY * unit / cam.z; }
+    closePop(); moved();
+  }, { passive: false });
+  if (!("ontouchstart" in window)) {   // Safari on a Mac sends trackpad pinches as its own gesture
+    let g = 1;
+    app.addEventListener("gesturestart", e => { e.preventDefault(); g = cam.z; });
+    app.addEventListener("gesturechange", e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, g * e.scale); moved(); });
+    app.addEventListener("gestureend", e => e.preventDefault());
+  } else document.addEventListener("gesturestart", e => e.preventDefault());
   document.addEventListener("keydown", e => {
-    if (e.key === "ArrowLeft") step(-1);
-    if (e.key === "ArrowRight") step(1);
+    if (e.key !== "Escape") return;
+    if ($("#sheet").classList.contains("on")) $("#sheet").classList.remove("on");
+    else if (openPop) closePop();
+    else if (isActive()) clearFilter();
+    else if (focused != null && focusBack) { glideCam(focusBack, 500); focused = null; }
   });
+  addEventListener("resize", () => { measure(); hold(); dirty = true; draw(); sharpen(); closePop(); });
+
+  // the browser button shows the in-app browser as a picture, once that picture is there
+  const browserPic = "assets/browser.jpg";
+  fetch(browserPic, { method: "HEAD" }).then(r => { if (r.ok) $("#tools").hidden = false; }).catch(() => {});
+  $("#globe").addEventListener("click", () => { $("#sheetPic").src = browserPic; $("#sheet").classList.add("on"); closePop(); });
+  $("#sheet").addEventListener("click", () => $("#sheet").classList.remove("on"));
+
+  // ---------- go ----------
+  measure();
+  cam = startCam("library");
+  paintBar(); draw();
+  // what is on screen first, then the rest quietly
+  {
+    const z = cam.z, first = [];
+    for (let i = 0; i < N; i++) { const r = cur[i]; if (Math.abs(r.x - cam.cx) * z < W / 2 + r.w * z && Math.abs(r.y - cam.cy) * z < H / 2 + r.h * z) first.push(i); }
+    Promise.race([Promise.all(first.map(i => load(i, 1))), new Promise(r => setTimeout(r, 1200))]).then(() => { world.classList.add("on"); sharpen(); });
+    let next = 0;
+    const more = () => { while (next < N && asked[next]) next++; if (next < N) load(next++, 1).then(more); };
+    setTimeout(() => { for (let k = 0; k < 6; k++) more(); }, 1500);
+  }
+})();
 </script>
 </body>
 </html>
