@@ -17,7 +17,7 @@
     --ink-3: #6b6b68;
     --rim: rgba(255,255,255,0.16);
     --ease: cubic-bezier(.2,.7,.2,1);
-    --pad: 12px;
+    --pad: 12px; --foot: 24px;
   }
   * { box-sizing: border-box; }
   html, body {
@@ -48,7 +48,9 @@
   .frame {
     --r: calc(3428 / 2065);
     position: relative;
-    width: min(100cqw - 2 * var(--pad), (100cqh - 2 * var(--pad)) * var(--r));
+    /* room is kept under the window for the one line of text */
+    width: min(100cqw - 2 * var(--pad), (100cqh - 2 * var(--pad) - var(--foot)) * var(--r));
+    margin-bottom: var(--foot);
     aspect-ratio: 3428 / 2065;
     container-type: inline-size;
   }
@@ -100,26 +102,32 @@
   .btn:active { transform: scale(.97); }
 
   .note {
-    position: absolute; left: 50%; top: calc(2.55cqw + 30px); transform: translateX(-50%);
+    position: absolute; left: 50%; top: calc(100% + 9px); transform: translateX(-50%);
     display: flex; align-items: center; gap: 10px;
-    height: 28px; padding: 0 14px; border-radius: 14px;
-    font-size: 12.5px; white-space: nowrap; z-index: 2;
+    font-size: 12.5px; white-space: nowrap; color: var(--ink-2);
   }
-  .note .ver { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .note .ver { color: var(--ink-3); font-variant-numeric: tabular-nums; }
   .note .sep { width: 1px; height: 12px; background: rgba(255,255,255,0.16); }
 
-  /* arrows on the two sides step through the screens */
-  .arrow {
-    position: absolute; top: 50%; z-index: 3;
-    width: 42px; height: 42px; margin-top: -21px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    color: var(--ink); transition: transform .25s var(--ease), background .2s;
+  /* The app's own buttons in the picture are live: each .spot sits exactly over one. */
+  .spot {
+    position: absolute; z-index: 1; display: none; border-radius: 999px;
+    left: calc(var(--x) / 1400 * 100%); top: calc(var(--y) / 843 * 100%);
+    width: calc(var(--w) / 1400 * 100%); height: calc(var(--h) / 843 * 100%);
   }
-  .arrow:hover { transform: scale(1.06); }
-  .arrow:active { transform: scale(.94); }
-  .arrow svg { width: 17px; height: 17px; }
-  .arrow.prev { left: max(22px, env(safe-area-inset-left)); }
-  .arrow.next { right: max(22px, env(safe-area-inset-right)); }
+  .pics[data-screen="library"] .spot.s-library,
+  .pics[data-screen="wheel"] .spot.s-wheel,
+  .pics[data-screen="board"] .spot.s-board { display: block; }
+  .spot:hover { background: rgba(255,255,255,0.10); }
+  .spot.back { inset: 0; width: auto; height: auto; border-radius: 0; cursor: default; z-index: 0; }
+  .spot.back:hover { background: none; }
+  /* a soft ring shows what can be clicked */
+  .spot.hint::after {
+    content: ""; position: absolute; inset: -5px; border-radius: inherit;
+    box-shadow: 0 0 0 1.5px rgba(255,255,255,0.75);
+    opacity: 0; animation: ring 2.6s ease-out 1.4s infinite; pointer-events: none;
+  }
+  @keyframes ring { 0% { opacity: 0; transform: scale(.92); } 18% { opacity: .9; } 60%, 100% { opacity: 0; transform: scale(1.18); } }
 
   .in { animation: in .8s var(--ease) both; }
   .dock.in, .note.in { animation-name: drop; animation-delay: .3s; }
@@ -129,11 +137,11 @@
 
   /* a small window: the bar keeps to what fits between the app's own corners */
   @container (max-width: 980px) { .btn small { display: none; } }
-  @container (max-width: 760px) { .note { display: none; } .brand span { display: none; } .brand { padding-right: 4px; } }
+  @container (max-width: 760px) { .brand span { display: none; } .brand { padding-right: 4px; } }
 
   /* Upright screens (phones, a tablet held tall): name on top, the window in the middle, the two buttons along the bottom. */
   @media (max-aspect-ratio: 4/5) {
-    :root { --pad: 8px; }
+    :root { --pad: 8px; --foot: 0px; }
     .frame { position: static; container-type: normal; }
     .pics { position: relative; inset: auto; width: 100%; aspect-ratio: 3428 / 2065; }
     .dock { display: contents; }
@@ -145,11 +153,10 @@
     .brand span { display: inline; }
     .note {
       display: flex; top: max(72px, env(safe-area-inset-top) + 56px); height: auto; padding: 0;
-      flex-direction: column; gap: 3px; font-size: 14px;
-      background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
+      flex-direction: column; gap: 3px; font-size: 14px; color: var(--ink);
     }
     .note .sep { display: none; }
-    .note .ver { font-size: 12.5px; }
+    .note .ver { font-size: 12.5px; color: var(--ink-2); }
     .get {
       position: absolute; left: 50%; transform: translateX(-50%); width: min(100% - 28px, 440px); bottom: max(16px, env(safe-area-inset-bottom));
       height: 50px; padding: 0 5px; border-radius: 25px; z-index: 2;
@@ -158,13 +165,15 @@
     }
     .get .btn { flex: 1 1 0; height: 40px; border-radius: 20px; padding: 0 8px; gap: 6px; font-size: 14.5px; min-width: 0; }
     .btn small { display: none; }
-    .arrow { width: 36px; height: 36px; margin-top: -18px; }
-    .arrow.prev { left: 14px; } .arrow.next { right: 14px; }
+    /* the buttons are too small to hit here: a tap anywhere on the window shows the next screen */
+    .spot { display: none !important; }
+    .pics { cursor: pointer; }
   }
   @media (max-width: 350px) { .get .btn svg { display: none; } }
   @media (prefers-reduced-motion: reduce) {
     .in { animation: none; }
     .shot { transition: none; }
+    .spot.hint::after { animation: none; }
   }
 </style>
 </head>
@@ -172,9 +181,16 @@
 <main class="app" id="app">
 
   <div class="frame in">
-    <div class="pics" id="pics">
+    <div class="pics" id="pics" data-screen="library">
       <img class="shot on" src="assets/window-library-1714.jpg" srcset="assets/window-library-1714.jpg 1714w, assets/window-library.jpg 3428w" sizes="min(100vw, 166vh)" alt="The Moodlib library: film stills on a dark field, with glass bars in the corners." width="3428" height="2065" fetchpriority="high" draggable="false">
       <img class="shot" src="assets/window-wheel-1714.jpg" srcset="assets/window-wheel-1714.jpg 1714w, assets/window-wheel.jpg 3428w" sizes="min(100vw, 166vh)" alt="The colour wheel open over the library, for finding frames by colour." width="3428" height="2065" draggable="false">
+      <img class="shot" src="assets/window-board-1714.jpg" srcset="assets/window-board-1714.jpg 1714w, assets/window-board.jpg 3428w" sizes="min(100vw, 166vh)" alt="A board: stills grouped into scenes, with the board's tools in the corners." width="3428" height="2065" draggable="false">
+
+      <button class="spot back s-wheel" data-go="library" aria-label="Close the colour wheel" tabindex="-1"></button>
+      <button class="spot hint s-library s-wheel" data-go="board" aria-label="Open a board" style="--x:137; --y:9; --w:60; --h:24"></button>
+      <button class="spot hint s-library" data-go="wheel" aria-label="Open the colour wheel" style="--x:1008; --y:800; --w:27; --h:27"></button>
+      <button class="spot s-wheel" data-go="library" aria-label="Close the colour wheel" style="--x:1008; --y:800; --w:27; --h:27"></button>
+      <button class="spot hint s-board" data-go="library" aria-label="Back to the library" style="--x:81; --y:9; --w:54; --h:24"></button>
     </div>
 
     <div class="dock glass in">
@@ -194,15 +210,12 @@
       </div>
     </div>
 
-    <div class="note glass in">
+    <div class="note in">
       <span class="line">A place for your references.</span>
       <span class="sep"></span>
       <span class="ver" id="ver">macOS 15 or later</span>
     </div>
   </div>
-
-  <button class="glass arrow prev in" id="prev" aria-label="Previous screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-  <button class="glass arrow next in" id="next" aria-label="Next screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
 
 </main>
 
@@ -232,19 +245,23 @@
     })
     .catch(() => {});
 
-  // The arrows (and arrow keys) step through the screens.
-  const shots = [...document.querySelectorAll(".shot")];
-  const count = shots.length;
-  let index = 0;
-  function go(i) {
-    index = (i + count) % count;
-    shots.forEach((s, k) => s.classList.toggle("on", k === index));
+  // The app's own buttons in the picture are live: each one shows the screen it opens in the app.
+  const pics = document.getElementById("pics");
+  const screens = ["library", "wheel", "board"];
+  const shots = [...pics.querySelectorAll(".shot")];
+  function show(name) {
+    pics.dataset.screen = name;
+    shots.forEach((s, k) => s.classList.toggle("on", screens[k] === name));
   }
-  document.getElementById("prev").addEventListener("click", () => go(index - 1));
-  document.getElementById("next").addEventListener("click", () => go(index + 1));
+  function step(d) { show(screens[(screens.indexOf(pics.dataset.screen) + d + screens.length) % screens.length]); }
+  pics.addEventListener("click", e => {
+    const spot = e.target.closest(".spot");
+    if (spot) show(spot.dataset.go);
+    else if (matchMedia("(max-aspect-ratio: 4/5)").matches) step(1);
+  });
   document.addEventListener("keydown", e => {
-    if (e.key === "ArrowLeft") go(index - 1);
-    if (e.key === "ArrowRight") go(index + 1);
+    if (e.key === "ArrowLeft") step(-1);
+    if (e.key === "ArrowRight") step(1);
   });
 </script>
 </body>
