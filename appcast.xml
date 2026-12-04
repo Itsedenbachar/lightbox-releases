@@ -3,6 +3,15 @@
   <channel>
     <title>Lightbox</title>
     <item>
+      <title>Moodlib 0.9.7</title>
+      <pubDate>Fri, 04 Dec 2026 10:10:17 +0100</pubDate>
+      <sparkle:version>378</sparkle:version>
+      <sparkle:shortVersionString>0.9.7</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<p>Pinterest in the browser: sign in, and pins come in at full size, named by their title. New users now see what the optional on-device AI adds before downloading it, and the first-use tour moves more smoothly.</p>]]></description>
+      <enclosure url="https://github.com/Itsedenbachar/lightbox-releases/releases/download/v0.9.7/Moodlib-0.9.7.dmg" type="application/octet-stream" sparkle:edSignature="qsNOkZa3fcs7P3XusVm1n9clixeQ/TRXW6o4cdX89fkkQFVifA9ht1XRxJBcLtQKOAb7DP7mn7yyHi7i5CnpCQ==" length="6615987" />
+    </item>
+    <item>
       <title>Moodlib 0.9.6</title>
       <pubDate>Thu, 03 Dec 2026 21:31:58 +0100</pubDate>
       <sparkle:version>351</sparkle:version>
