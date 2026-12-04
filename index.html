@@ -53,7 +53,7 @@
     position: absolute; left: 0; top: 0; display: block;
     background: #151517; z-index: 0;
     transition: opacity .5s ease;
-    -webkit-user-drag: none;
+    -webkit-user-drag: none; -webkit-touch-callout: none;
   }
   .f.dim { opacity: .05; }
   .f.lit { z-index: 2; }
@@ -157,6 +157,7 @@
   }
   .search svg { width: 13px; height: 13px; flex: none; }
   .search input { width: 100%; min-width: 0; outline: none; user-select: text; -webkit-user-select: text; font-size: 13px; }
+  @media (pointer: coarse) { .search input { font-size: 16px; } }
   .search input::placeholder { color: var(--ink-2); opacity: .9; }
   .menu {
     flex: none; height: 28px; padding: 0 9px; border-radius: 14px;
@@ -467,8 +468,11 @@
     if (asked[i] >= t) return Promise.resolve();
     asked[i] = t;
     const pic = new Image();
-    pic.src = `app/${t === 2 ? "l" : "s"}/${i}.jpg`;
-    return pic.decode().then(() => { if (tier[i] < t) { tier[i] = t; nodes[i].src = pic.src; } }).catch(() => { if (asked[i] === t) asked[i] = tier[i]; });
+    return new Promise(done => {
+      pic.onload = () => { if (tier[i] < t) { tier[i] = t; nodes[i].src = pic.src; } done(); };
+      pic.onerror = () => { if (asked[i] === t) asked[i] = tier[i]; done(); };
+      pic.src = `app/${t === 2 ? "l" : "s"}/${i}.jpg`;
+    });
   }
 
   // ---------- where things sit ----------
@@ -618,7 +622,9 @@
     W = innerWidth; H = innerHeight;
     for (const key in places) {
       const p = places[key], whole = fit(p.bounds, 80, 220);
-      const max = Math.min(p.cap, SHARP / p.widest);
+      let max = Math.min(p.cap, SHARP / p.widest);
+      // a few originals are small files: the board never enlarges one past sharp; the library holds to all but the tiniest
+      p.rects.forEach((r, i) => { if (r && V[i].p && (key === "board" || V[i].p >= 900)) max = Math.min(max, V[i].p / 2 / r.w); });
       limits[key] = { min: Math.min(whole, max), max, whole };
     }
   }
@@ -765,7 +771,7 @@
     lit = on ? litNow() : null; litSet = lit && new Set(lit);
     paintBar();
     if (place !== "library") return;
-    focused = null;
+    focused = null; if (on) $("#hint").classList.add("gone");
     if (on && lit.length) {
       const g = placeGather(lit, home), targets = home.map((r, i) => g.rects.get(i) || r);
       cardRect = g.card; card.classList.add("on");
@@ -812,7 +818,7 @@
       m.button.classList.toggle("active", n > 0); m.button.classList.toggle("open", openPop === m.key);
     });
     const on = isActive();
-    $("#count").textContent = on ? `${lit.length} / ${N}` : N;
+    $("#count").textContent = on && lit ? `${lit.length} / ${N}` : N;
     bar.classList.toggle("filtering", on);
     $("#hue").classList.toggle("open", openPop === "color" || !!filter.color);
   }
@@ -838,7 +844,8 @@
   }
   function showMenu(m) {
     const again = () => { applyFilter(); showMenu(m); };
-    pop.className = "pop"; pop.replaceChildren();
+    const kept = openPop === m.key ? pop.scrollTop : 0;
+    pop.className = openPop === m.key ? "pop on" : "pop"; pop.replaceChildren();
     if (m.key === "year") {
       const years = [...yearCount.keys()].sort((a, b) => (b || -1) - (a || -1));
       pop.appendChild(section("Year", years.map(y => ({
@@ -857,7 +864,7 @@
         pick: () => { filter.tags.has(t) ? filter.tags.delete(t) : filter.tags.add(t); again(); },
       })), () => { g.tags.forEach(t => filter.tags.delete(t)); again(); })));
     }
-    openPop = m.key; paintBar(); placePop(m.button, true);
+    openPop = m.key; paintBar(); placePop(m.button, true); pop.scrollTop = kept;
   }
 
   // the colour wheel
@@ -917,7 +924,7 @@
       hold(); dirty = true; draw(); sharpen();
       document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.place === key));
       $("#boardName").textContent = key === "board" ? B.name : "Boards";
-      if (key === "library" && isActive()) { filter.text = ""; filter.tags.clear(); filter.years.clear(); filter.coll = null; filter.color = null; $("#q").value = ""; }
+      filter.text = ""; filter.tags.clear(); filter.years.clear(); filter.coll = null; filter.color = null; $("#q").value = "";
       lit = litSet = null; paintBar();
       then && then();
       requestAnimationFrame(() => world.classList.add("on"));
