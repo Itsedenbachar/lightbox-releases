@@ -3,6 +3,15 @@
   <channel>
     <title>Lightbox</title>
     <item>
+      <title>Moodlib 0.9.8</title>
+      <pubDate>Sat, 05 Dec 2026 12:12:08 +0100</pubDate>
+      <sparkle:version>427</sparkle:version>
+      <sparkle:shortVersionString>0.9.8</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<p>Boards: select several pictures and drag a corner of the box around them to resize them all together. Tidy now packs the selected pictures tight in the rows you made, side by side with even gaps, and keeps their sizes. Pictures added straight to a board can stay out of the Library until you choose to keep them. Sharper AI tags for stills, including Film look and Digital look, and GIFs now get Motion tags.</p>]]></description>
+      <enclosure url="https://github.com/Itsedenbachar/lightbox-releases/releases/download/v0.9.8/Moodlib-0.9.8.dmg" type="application/octet-stream" sparkle:edSignature="WGdA8/mX3ibDdKayglwVbqVg0pBLTJKlVwF+GxigS64+XGrwUmU6+V0fnA8YUfyuCxf2XFXvK2AU9JjLRhoWCQ==" length="6799014" />
+    </item>
+    <item>
       <title>Moodlib 0.9.7</title>
       <pubDate>Fri, 04 Dec 2026 10:10:17 +0100</pubDate>
       <sparkle:version>378</sparkle:version>
