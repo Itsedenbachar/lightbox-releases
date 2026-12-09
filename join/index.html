@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>You're invited to a board on Moodlib</title>
+<meta name="description" content="Moodlib is a place for your references: film stills, photos and clips on boards you build together. Open this invite to join the board and edit it live.">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Moodlib">
+<meta property="og:title" content="You're invited to a board on Moodlib">
+<meta property="og:description" content="A place for your references. Join the board and build it together, live.">
+<meta property="og:image" content="https://moodlib.space/assets/invite.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="You're invited to a board on Moodlib">
+<meta name="twitter:description" content="A place for your references. Join the board and build it together, live.">
+<meta name="twitter:image" content="https://moodlib.space/assets/invite.jpg">
+<link rel="icon" type="image/png" href="/assets/favicon.png">
+<style>
+  :root { --page: #0a0a0c; --ink: #f2f2f0; --ink-2: #b0b0ad; --ink-3: #77777a; --rim: rgba(255,255,255,0.16); }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; background: var(--page); color-scheme: dark; }
+  body {
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
+    font-size: 14px; line-height: 1.4; -webkit-font-smoothing: antialiased;
+  }
+  main { width: 100%; max-width: 360px; text-align: center; }
+  .icon { width: 72px; height: 72px; display: block; margin: 0 auto 18px; }
+  .kicker { color: var(--ink-3); font-size: 12.5px; margin: 0 0 6px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 8px; word-wrap: break-word; }
+  p { color: var(--ink-2); margin: 0 0 20px; }
+  .open {
+    display: inline-block; padding: 9px 20px; border-radius: 999px;
+    background: var(--ink); color: var(--page); font-weight: 600; text-decoration: none;
+  }
+  .small { color: var(--ink-3); font-size: 12.5px; margin: 18px 0 0; }
+  .small a { color: var(--ink-2); }
+</style>
+</head>
+<body>
+<main>
+  <img class="icon" src="/assets/icon.png" alt="">
+  <p class="kicker">You're invited to a board on Moodlib</p>
+  <h1 id="name">A shared board</h1>
+  <p id="lead">Opening the board in Moodlib…</p>
+  <a class="open" id="open" href="/" hidden>Open the board</a>
+  <p class="small" id="phone" hidden>Shared boards open in Moodlib on a Mac for now. Open this link on your Mac.</p>
+  <p class="small">Don't have Moodlib? <a href="/">Get it free</a>.</p>
+</main>
+<script>
+  // The link carries the iCloud invite as #<invite id>/<board name>. Only an invite id goes on to iCloud.
+  (function () {
+    var parts = location.hash.slice(1).split("/");
+    var id = parts[0] || "";
+    var name = "";
+    try { name = decodeURIComponent(parts.slice(1).join("/")); } catch (e) {}
+    if (name) {
+      document.getElementById("name").textContent = name;
+      document.title = name + " · Moodlib";
+    }
+    var lead = document.getElementById("lead");
+    var open = document.getElementById("open");
+    if (!/^[A-Za-z0-9_-]{8,80}$/.test(id)) {
+      lead.textContent = "This invite link looks incomplete. Ask for the link again.";
+      return;
+    }
+    var target = "https://www.icloud.com/share/" + id + (name ? "#" + encodeURIComponent(name) : "");
+    open.href = target;
+    open.hidden = false;
+    var touch = /iPhone|iPad|iPod|Android/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+    if (touch) {
+      lead.textContent = "Join the board and build it together, live.";
+      document.getElementById("phone").hidden = false;
+      return;
+    }
+    setTimeout(function () { location.replace(target); }, 900);
+  })();
+</script>
+</body>
+</html>
