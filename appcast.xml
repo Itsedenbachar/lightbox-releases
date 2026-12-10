@@ -3,6 +3,15 @@
   <channel>
     <title>Lightbox</title>
     <item>
+      <title>Moodlib 0.9.9</title>
+      <pubDate>Thu, 10 Dec 2026 14:29:35 +0100</pubDate>
+      <sparkle:version>456</sparkle:version>
+      <sparkle:shortVersionString>0.9.9</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<p>Pull frames from a movie: File &gt; Pull Frames from a Movie reads an MP4, MOV or MKV, keeps one frame per shot, and lets you pick which ones come in, onto the Library or straight onto a board. Pick Parts First shows the whole film at a glance: light the stretches you want, or type what you&#x27;re after (&quot;night, rain&quot;) and matching frames light up, and only those parts are read. Import from Instagram brings in your saved posts from Instagram&#x27;s own export, with your collections as tags. Share a board as a Moodlib file, a Board PDF (leave out kinds of pieces, or keep only the selected) or a Shot list PDF, all from one window.</p>]]></description>
+      <enclosure url="https://github.com/Itsedenbachar/lightbox-releases/releases/download/v0.9.9/Moodlib-0.9.9.dmg" type="application/octet-stream" sparkle:edSignature="Nnk/S7/60WjfuXEs0V1WO83RLlLMm/dA/KHoK+JedYSl8ILCjYJlcmgqXVv1FbNIT5znv8oSxXQwfOO6unrjBQ==" length="7656225" />
+    </item>
+    <item>
       <title>Moodlib 0.9.8</title>
       <pubDate>Sat, 05 Dec 2026 12:12:08 +0100</pubDate>
       <sparkle:version>427</sparkle:version>
