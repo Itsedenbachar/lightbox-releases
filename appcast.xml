@@ -3,6 +3,15 @@
   <channel>
     <title>Lightbox</title>
     <item>
+      <title>Moodlib 1.0</title>
+      <pubDate>Fri, 11 Dec 2026 14:52:07 +0100</pubDate>
+      <sparkle:version>474</sparkle:version>
+      <sparkle:shortVersionString>1.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<p>Free Library: drag any picture out of the rows and leave it where you like, group pictures under a title (Cmd-G), and put them back in rows whenever you want. Make GIFs from Video (File menu): pick moments from any film, MKV and x265 included, and make compact GIFs. Boards: right-click a board in the Boards list to rename or delete it, and Cancel on a new board&#x27;s name removes it.</p>]]></description>
+      <enclosure url="https://github.com/Itsedenbachar/lightbox-releases/releases/download/v1.0/Moodlib-1.0.dmg" type="application/octet-stream" sparkle:edSignature="FG+ydLdedCU33jr9UXPT6GksCe863Ng5riNT0gTxkv2r0qXyhwpZFkwAmnaRWtJqLL6Z5S5q6xApRSBaLRdICA==" length="8273386" />
+    </item>
+    <item>
       <title>Moodlib 0.9.9</title>
       <pubDate>Thu, 10 Dec 2026 14:29:35 +0100</pubDate>
       <sparkle:version>456</sparkle:version>
