@@ -3,6 +3,15 @@
   <channel>
     <title>Lightbox</title>
     <item>
+      <title>Moodlib 1.0.1</title>
+      <pubDate>Mon, 14 Dec 2026 15:07:23 +0100</pubDate>
+      <sparkle:version>478</sparkle:version>
+      <sparkle:shortVersionString>1.0.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<p>New in the tour: Import from Instagram, Pull Frames from a Movie and Make GIFs from Video. Clearer setup steps for connecting Claude and ChatGPT, and a clear message when your Mac is blocking the connection. Fixed: choosing Not now on the AI setup box no longer leaves an empty outline in the tour.</p>]]></description>
+      <enclosure url="https://github.com/Itsedenbachar/lightbox-releases/releases/download/v1.0.1/Moodlib-1.0.1.dmg" type="application/octet-stream" sparkle:edSignature="DicaMEWHZFrK2uGzVKd6FV2pPQ6o+6V97hLCRO4X2NxPCwnjI1u3U86tQrp0QxeK54HCniRMopzfBs/KarKiBA==" length="8289165" />
+    </item>
+    <item>
       <title>Moodlib 1.0</title>
       <pubDate>Fri, 11 Dec 2026 14:52:07 +0100</pubDate>
       <sparkle:version>474</sparkle:version>
