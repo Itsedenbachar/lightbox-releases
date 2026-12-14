@@ -3,6 +3,15 @@
   <channel>
     <title>Lightbox</title>
     <item>
+      <title>Moodlib 1.0.2</title>
+      <pubDate>Mon, 14 Dec 2026 18:08:32 +0100</pubDate>
+      <sparkle:version>482</sparkle:version>
+      <sparkle:shortVersionString>1.0.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<p>Undo and redo changes across your library and boards, including restoring deleted pictures.</p>]]></description>
+      <enclosure url="https://github.com/Itsedenbachar/lightbox-releases/releases/download/v1.0.2/Moodlib-1.0.2.dmg" type="application/octet-stream" sparkle:edSignature="o8A5FbOyU4LlTAkCJHFqzhJ8sag29LVL+XoT64LA5+YHCBEMlnr2zAwA911bXFuJeL+0+c30KgvWqqDDT/j+Bw==" length="8450407" />
+    </item>
+    <item>
       <title>Moodlib 1.0.1</title>
       <pubDate>Mon, 14 Dec 2026 15:07:23 +0100</pubDate>
       <sparkle:version>478</sparkle:version>
